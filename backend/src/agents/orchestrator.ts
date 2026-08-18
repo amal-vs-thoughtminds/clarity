@@ -35,11 +35,13 @@ export class Orchestrator {
   ): Promise<Project> {
     const updatedProject: Project = { ...project, status: 'generating' };
     const req = project.requirement_state;
+    let succeeded = 0;
 
     if (type === 'usecase' || type === 'all') {
       try {
         const doc = await this.useCaseAgent.generate(req);
         updatedProject.artifacts.use_case = doc;
+        succeeded++;
       } catch (err) {
         console.error('Failed to generate UseCase document:', err);
       }
@@ -49,6 +51,7 @@ export class Orchestrator {
       try {
         const cost = await this.costAgent.generate(req);
         updatedProject.artifacts.cost_model = cost;
+        succeeded++;
       } catch (err) {
         console.error('Failed to generate Cost model:', err);
       }
@@ -58,6 +61,7 @@ export class Orchestrator {
       try {
         const sales = await this.salesAgent.generate(req);
         updatedProject.artifacts.sales_playbook = sales;
+        succeeded++;
       } catch (err) {
         console.error('Failed to generate Sales playbook:', err);
       }
@@ -67,6 +71,7 @@ export class Orchestrator {
       try {
         const market = await this.marketAgent.generate(req);
         updatedProject.artifacts.market_study = market;
+        succeeded++;
       } catch (err) {
         console.error('Failed to generate Market study:', err);
       }
@@ -82,12 +87,13 @@ export class Orchestrator {
         });
         updatedProject.artifacts.opportunity_scorecard = scorecard;
         updatedProject.artifacts.executive_summary = execSummary;
+        succeeded++;
       } catch (err) {
         console.error('Failed to generate Synthesis report:', err);
       }
     }
 
-    updatedProject.status = 'completed';
+    updatedProject.status = succeeded > 0 ? 'completed' : 'failed';
     updatedProject.updated_at = new Date().toISOString();
 
     return updatedProject;

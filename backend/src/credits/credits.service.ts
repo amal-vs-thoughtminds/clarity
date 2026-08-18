@@ -95,31 +95,50 @@ export class CreditsService {
     details: string;
     modelUsed?: string;
   }) {
-    const account = await this.ensureAccount(params.userId);
-    const balance = Number(account.availableBalance);
-    if (balance < params.amount) {
-      throw new BadRequestException('Insufficient AI credit balance');
-    }
+    await this.ensureAccount(params.userId);
+    const sequelize = this.accountModel.sequelize!;
 
-    const newBalance = Number((balance - params.amount).toFixed(4));
-    const newSpent = Number(
-      (Number(account.totalSpent) + params.amount).toFixed(4),
-    );
+    const tx = await sequelize.transaction(async (t) => {
+      const account = await this.accountModel.findOne({
+        where: { userId: params.userId },
+        transaction: t,
+        lock: t.LOCK.UPDATE,
+      });
+      if (!account) {
+        throw new BadRequestException('Credit account not found');
+      }
 
-    await account.update({
-      availableBalance: newBalance,
-      totalSpent: newSpent,
-    });
+      const balance = Number(account.availableBalance);
+      if (balance < params.amount) {
+        throw new BadRequestException('Insufficient AI credit balance');
+      }
 
-    const tx = await this.txModel.create({
-      creditAccountId: account.id,
-      actionType: params.actionType,
-      projectId: params.projectId || null,
-      projectTitle: params.projectTitle || null,
-      amountDeducted: params.amount,
-      balanceAfter: newBalance,
-      modelUsed: params.modelUsed || null,
-      details: params.details,
+      const newBalance = Number((balance - params.amount).toFixed(4));
+      const newSpent = Number(
+        (Number(account.totalSpent) + params.amount).toFixed(4),
+      );
+
+      await account.update(
+        {
+          availableBalance: newBalance,
+          totalSpent: newSpent,
+        },
+        { transaction: t },
+      );
+
+      return this.txModel.create(
+        {
+          creditAccountId: account.id,
+          actionType: params.actionType,
+          projectId: params.projectId || null,
+          projectTitle: params.projectTitle || null,
+          amountDeducted: params.amount,
+          balanceAfter: newBalance,
+          modelUsed: params.modelUsed || null,
+          details: params.details,
+        },
+        { transaction: t },
+      );
     });
 
     return {
@@ -137,24 +156,43 @@ export class CreditsService {
 
   async refill(userId: string, amount: number) {
     if (amount <= 0) throw new BadRequestException('Amount must be positive');
-    const account = await this.ensureAccount(userId);
-    const newBalance = Number(
-      (Number(account.availableBalance) + amount).toFixed(4),
-    );
-    const newGranted = Number(
-      (Number(account.totalGranted) + amount).toFixed(4),
-    );
-    await account.update({
-      availableBalance: newBalance,
-      totalGranted: newGranted,
-    });
+    await this.ensureAccount(userId);
+    const sequelize = this.accountModel.sequelize!;
 
-    await this.txModel.create({
-      creditAccountId: account.id,
-      actionType: 'refill',
-      amountDeducted: 0,
-      balanceAfter: newBalance,
-      details: `Credit refill +$${amount.toFixed(4)}`,
+    await sequelize.transaction(async (t) => {
+      const account = await this.accountModel.findOne({
+        where: { userId },
+        transaction: t,
+        lock: t.LOCK.UPDATE,
+      });
+      if (!account) {
+        throw new BadRequestException('Credit account not found');
+      }
+
+      const newBalance = Number(
+        (Number(account.availableBalance) + amount).toFixed(4),
+      );
+      const newGranted = Number(
+        (Number(account.totalGranted) + amount).toFixed(4),
+      );
+      await account.update(
+        {
+          availableBalance: newBalance,
+          totalGranted: newGranted,
+        },
+        { transaction: t },
+      );
+
+      await this.txModel.create(
+        {
+          creditAccountId: account.id,
+          actionType: 'refill',
+          amountDeducted: 0,
+          balanceAfter: newBalance,
+          details: `Credit refill +$${amount.toFixed(4)}`,
+        },
+        { transaction: t },
+      );
     });
 
     return this.getAccount(userId);

@@ -137,7 +137,8 @@ export class WebResearchProvider extends ResearchProvider {
       $('.result').each((_, el) => {
         if (items.length >= 5) return;
         const title = $(el).find('.result__a').text().trim();
-        const url = $(el).find('.result__a').attr('href') || '';
+        const rawUrl = $(el).find('.result__a').attr('href') || '';
+        const url = this.resolveDuckDuckGoUrl(rawUrl);
         const excerpt = $(el).find('.result__snippet').text().trim();
         if (title && url) {
           items.push({
@@ -151,6 +152,18 @@ export class WebResearchProvider extends ResearchProvider {
       return items;
     } catch {
       return [];
+    }
+  }
+
+  private resolveDuckDuckGoUrl(href: string): string {
+    if (!href) return '';
+    try {
+      const absolute = href.startsWith('http') ? href : `https:${href}`;
+      const parsed = new URL(absolute);
+      const redirectTarget = parsed.searchParams.get('uddg');
+      return redirectTarget ? decodeURIComponent(redirectTarget) : absolute;
+    } catch {
+      return href;
     }
   }
 

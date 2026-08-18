@@ -242,6 +242,10 @@ Do not invent fake enterprise brands. Prefer null/omitted over fabricated facts.
       dataMaturity: dto.dataMaturity ?? org.dataMaturity,
       summary: dto.summary ?? org.summary,
     });
+    await this.userModel.update(
+      { onboardingCompleted: true },
+      { where: { id: userId } },
+    );
     return this.authService.toPublicOrg(org);
   }
 

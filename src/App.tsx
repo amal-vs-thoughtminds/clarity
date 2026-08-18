@@ -74,7 +74,6 @@ export default function App() {
     setCurrentUser(user);
     await creditService.refresh().catch(() => null);
     await loadInitialData();
-    setActiveTab(projects.length > 0 ? 'dashboard' : 'landing');
   };
 
   const handleLogout = () => {

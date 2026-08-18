@@ -121,7 +121,7 @@ Required JSON Structure:
     "provider_name": "Google Cloud",
     "model_name": "gemini-3.7-flash"
   },
-  "estimated_monthly_llm": 125,
+  "estimated_monthly_llm": 31,
   "cost_assumptions": [
     "Engineering blended day rates reflect industry standard market rates",
     "Assumes modern cloud serverless architecture with auto-scaling",

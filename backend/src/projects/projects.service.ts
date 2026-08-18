@@ -191,15 +191,6 @@ export class ProjectsService {
       throw new BadRequestException('Message content is required');
     }
 
-    await this.credits.deduct({
-      userId,
-      amount: CREDIT_RATES.DISCOVERY_TURN,
-      actionType: 'discovery_turn',
-      projectId: id,
-      details: 'Discovery conversation turn',
-      modelUsed: this.llm.getModel(),
-    });
-
     const row = await this.projectModel.findOne({
       where: { id, organizationId },
     });
@@ -219,6 +210,15 @@ export class ProjectsService {
       domain.initial_requirement,
       domain.requirement_state,
     );
+
+    await this.credits.deduct({
+      userId,
+      amount: CREDIT_RATES.DISCOVERY_TURN,
+      actionType: 'discovery_turn',
+      projectId: id,
+      details: 'Discovery conversation turn',
+      modelUsed: this.llm.getModel(),
+    });
 
     domain.chat_history.push({
       id: `msg_${Date.now()}_a`,
@@ -272,16 +272,6 @@ export class ProjectsService {
       all: CREDIT_RATES.FULL_BLUEPRINT_GEN,
     };
 
-    await this.credits.deduct({
-      userId,
-      amount: costMap[type] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN,
-      actionType:
-        type === 'all' ? 'full_blueprint' : (`${type}_generation` as string),
-      projectId: id,
-      details: `Generate deliverable: ${type}`,
-      modelUsed: this.llm.getModel(),
-    });
-
     const row = await this.projectModel.findOne({
       where: { id, organizationId },
     });
@@ -292,6 +282,16 @@ export class ProjectsService {
       this.toDomain(row),
       type,
     );
+
+    await this.credits.deduct({
+      userId,
+      amount: costMap[type] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN,
+      actionType:
+        type === 'all' ? 'full_blueprint' : (`${type}_generation` as string),
+      projectId: id,
+      details: `Generate deliverable: ${type}`,
+      modelUsed: this.llm.getModel(),
+    });
 
     await row.update({
       artifacts: updated.artifacts as any,
