@@ -196,6 +196,10 @@ export class ProjectsService {
     });
     if (!row) throw new NotFoundException('Project not found');
 
+    if (!(await this.credits.hasEnough(userId, CREDIT_RATES.DISCOVERY_TURN))) {
+      throw new BadRequestException('Insufficient AI credit balance');
+    }
+
     const domain = this.toDomain(row);
     domain.chat_history.push({
       id: `msg_${Date.now()}_u`,
@@ -277,6 +281,11 @@ export class ProjectsService {
     });
     if (!row) throw new NotFoundException('Project not found');
 
+    const generationCost = costMap[type] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN;
+    if (!(await this.credits.hasEnough(userId, generationCost))) {
+      throw new BadRequestException('Insufficient AI credit balance');
+    }
+
     const orchestrator = this.agents.getOrchestrator();
     const updated = await orchestrator.generateDeliverable(
       this.toDomain(row),
@@ -285,7 +294,7 @@ export class ProjectsService {
 
     await this.credits.deduct({
       userId,
-      amount: costMap[type] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN,
+      amount: generationCost,
       actionType:
         type === 'all' ? 'full_blueprint' : (`${type}_generation` as string),
       projectId: id,
