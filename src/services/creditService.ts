@@ -1,0 +1,69 @@
+import { CreditAccount, CreditTransaction } from '../types/index.js';
+import { api } from './api.js';
+
+export const CREDIT_RATES = {
+  DISCOVERY_TURN: 0.0125,
+  USECASE_GEN: 0.018,
+  COST_MODEL_GEN: 0.016,
+  SALES_PLAYBOOK_GEN: 0.014,
+  MARKET_STUDY_GEN: 0.015,
+  SCORECARD_GEN: 0.012,
+  FULL_BLUEPRINT_GEN: 0.075,
+  REQUIREMENT_UPDATE: 0.005,
+};
+
+type CreditListener = (account: CreditAccount) => void;
+const listeners: Set<CreditListener> = new Set();
+let cached: CreditAccount | null = null;
+
+function notify(account: CreditAccount) {
+  cached = account;
+  listeners.forEach((fn) => fn(account));
+}
+
+export const creditService = {
+  getAccount(): CreditAccount {
+    return (
+      cached || {
+        total_granted: 0,
+        available_balance: 0,
+        total_spent: 0,
+        transactions: [],
+      }
+    );
+  },
+
+  subscribe(listener: CreditListener): () => void {
+    listeners.add(listener);
+    return () => listeners.delete(listener);
+  },
+
+  async refresh(): Promise<CreditAccount> {
+    const account = await api.getCredits();
+    notify(account);
+    return account;
+  },
+
+  hasEnoughCredit(cost: number): boolean {
+    return (cached?.available_balance || 0) >= cost;
+  },
+
+  async deduct(_params: {
+    action_type: CreditTransaction['action_type'];
+    amount: number;
+    project_id?: string;
+    project_title?: string;
+    details: string;
+    model_used?: string;
+  }): Promise<CreditTransaction | null> {
+    // Server deducts on AI routes; refresh local balance afterward
+    const account = await this.refresh();
+    return account.transactions[0] || null;
+  },
+
+  async refill(amount: number): Promise<CreditAccount> {
+    const account = await api.refillCredits(amount);
+    notify(account);
+    return account;
+  },
+};

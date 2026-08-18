@@ -1,0 +1,426 @@
+import React, { useState, useEffect } from 'react';
+import { api } from './services/api.js';
+import { authService } from './services/authService.js';
+import { creditService, CREDIT_RATES } from './services/creditService.js';
+import { Project, StructuredRequirement, ChatMessage, UserAccount, CreditTransaction } from './types/index.js';
+import { Sidebar } from './components/Sidebar.js';
+import { Header } from './components/Header.js';
+import { LandingView } from './components/LandingView.js';
+import { ProjectsDashboard } from './components/ProjectsDashboard.js';
+import { DiscoveryWorkspace } from './components/DiscoveryWorkspace.js';
+import { UseCaseView } from './components/UseCaseView.js';
+import { CostView } from './components/CostView.js';
+import { SalesView } from './components/SalesView.js';
+import { MarketView } from './components/MarketView.js';
+import { ScorecardView } from './components/ScorecardView.js';
+import { SettingsModal } from './components/SettingsModal.js';
+import { OnboardingView } from './components/OnboardingView.js';
+import { CreditModal } from './components/CreditModal.js';
+import { CreditNotificationToast } from './components/CreditNotificationToast.js';
+
+export default function App() {
+  const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [currentProject, setCurrentProject] = useState<Project | null>(null);
+  const [activeTab, setActiveTab] = useState<string>('dashboard');
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [config, setConfig] = useState<{ llm_provider: string; has_gemini_key: boolean; model: string } | null>(null);
+  const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
+  const [isCreditModalOpen, setIsCreditModalOpen] = useState<boolean>(false);
+  const [latestTransaction, setLatestTransaction] = useState<CreditTransaction | null>(null);
+  const [errorToast, setErrorToast] = useState<string | null>(null);
+  const [mobileOpen, setMobileOpen] = useState<boolean>(false);
+
+  // Initialize Auth & App Data
+  useEffect(() => {
+    (async () => {
+      const user = await authService.bootstrap();
+      setCurrentUser(user);
+      if (user?.onboarding_completed && user.organization?.id) {
+        await creditService.refresh().catch(() => null);
+        await loadInitialData();
+      }
+    })();
+  }, []);
+
+  const loadInitialData = async () => {
+    try {
+      setIsLoading(true);
+      const [projectsData, configData] = await Promise.all([
+        api.getProjects(),
+        api.getConfig().catch(() => ({
+          llm_provider: 'openai',
+          has_gemini_key: false,
+          model: 'gpt-4o-mini',
+        })),
+      ]);
+      setProjects(projectsData);
+      setConfig(configData);
+
+      if (projectsData.length > 0) {
+        setCurrentProject(projectsData[0]);
+        setActiveTab('dashboard');
+      } else {
+        setActiveTab('landing');
+      }
+    } catch (err: any) {
+      console.error('Failed to load initial data:', err);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleOnboardingComplete = async (user: UserAccount) => {
+    setCurrentUser(user);
+    await creditService.refresh().catch(() => null);
+    await loadInitialData();
+    setActiveTab(projects.length > 0 ? 'dashboard' : 'landing');
+  };
+
+  const handleLogout = () => {
+    authService.logout();
+    setCurrentUser(null);
+  };
+
+  const handleStartDiscovery = async (requirement: string) => {
+    try {
+      setIsLoading(true);
+      const newProj = await api.createProject(requirement);
+      setProjects((prev) => [newProj, ...prev]);
+      setCurrentProject(newProj);
+      setActiveTab('discovery');
+    } catch (err: any) {
+      showError('Failed to initialize discovery session.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSendMessage = async (message: string) => {
+    if (!currentProject) return;
+
+    // Check Credit Availability
+    if (!creditService.hasEnoughCredit(CREDIT_RATES.DISCOVERY_TURN)) {
+      showError('Insufficient AI Credit. Please top up your sandbox balance.');
+      setIsCreditModalOpen(true);
+      return;
+    }
+
+    // Create optimistic user message
+    const tempUserMsg: ChatMessage = {
+      id: `msg_temp_${Date.now()}`,
+      role: 'user',
+      content: message,
+      timestamp: new Date().toISOString(),
+    };
+
+    const optimisticProject: Project = {
+      ...currentProject,
+      chat_history: [...currentProject.chat_history, tempUserMsg],
+    };
+
+    setCurrentProject(optimisticProject);
+    setProjects((prev) => prev.map((p) => (p.id === currentProject.id ? optimisticProject : p)));
+
+    try {
+      setIsLoading(true);
+      const updatedProj = await api.sendDiscoveryMessage(currentProject.id, message);
+      const tx = await creditService.deduct({
+        amount: CREDIT_RATES.DISCOVERY_TURN,
+        action_type: 'discovery_turn',
+        details: 'Discovery Question Turn',
+        project_id: currentProject.id,
+        project_title: currentProject.title,
+      });
+      if (tx) setLatestTransaction(tx);
+      updateProjectState(updatedProj);
+    } catch (err: any) {
+      showError('Failed to process message.');
+      updateProjectState(currentProject);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleUpdateRequirement = async (reqState: Partial<StructuredRequirement>) => {
+    if (!currentProject) return;
+    try {
+      setIsLoading(true);
+      const updatedProj = await api.updateRequirement(currentProject.id, reqState);
+      updateProjectState(updatedProj);
+    } catch (err: any) {
+      showError('Failed to update requirement state.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGenerateDeliverables = async (
+    type: 'all' | 'usecase' | 'cost' | 'sales' | 'market' | 'scorecard' | 'report' = 'all'
+  ) => {
+    if (!currentProject) return;
+
+    const costAmount =
+      type === 'all'
+        ? CREDIT_RATES.FULL_BLUEPRINT_GEN
+        : type === 'usecase'
+        ? CREDIT_RATES.USECASE_GEN
+        : CREDIT_RATES.COST_MODEL_GEN;
+
+    // Check credit availability
+    if (!creditService.hasEnoughCredit(costAmount)) {
+      showError('Insufficient AI Credit to generate deliverables. Please top up your balance.');
+      setIsCreditModalOpen(true);
+      return;
+    }
+
+    try {
+      setIsLoading(true);
+      const updatedProj = await api.generateDeliverables(currentProject.id, type);
+      const actionType: CreditTransaction['action_type'] =
+        type === 'all'
+          ? 'full_blueprint'
+          : type === 'usecase'
+          ? 'usecase_generation'
+          : type === 'cost'
+          ? 'cost_model'
+          : type === 'sales'
+          ? 'sales_playbook'
+          : type === 'market'
+          ? 'market_study'
+          : 'opportunity_scorecard';
+      const tx = await creditService.deduct({
+        amount: costAmount,
+        action_type: actionType,
+        details:
+          type === 'all'
+            ? 'Full Solution Blueprint Package'
+            : `Generated ${type.toUpperCase()} artifact`,
+        project_id: currentProject.id,
+        project_title: currentProject.title,
+      });
+      if (tx) setLatestTransaction(tx);
+      updateProjectState(updatedProj);
+      if (type === 'all' || type === 'usecase') {
+        setActiveTab('usecase');
+      }
+    } catch (err: any) {
+      showError('Failed to generate deliverables.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSelectProject = (id: string) => {
+    const proj = projects.find((p) => p.id === id);
+    if (proj) {
+      setCurrentProject(proj);
+      setActiveTab('discovery');
+    }
+  };
+
+  const handleNewProject = () => {
+    setActiveTab('landing');
+  };
+
+  const handleDuplicateProject = async (id: string) => {
+    try {
+      setIsLoading(true);
+      const duplicated = await api.duplicateProject(id);
+      setProjects((prev) => [duplicated, ...prev]);
+      setCurrentProject(duplicated);
+      setActiveTab('discovery');
+    } catch (err: any) {
+      showError('Failed to duplicate project.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleDeleteProject = async (id: string) => {
+    if (!confirm('Are you sure you want to delete this Use Case blueprint?')) return;
+    try {
+      setIsLoading(true);
+      await api.deleteProject(id);
+      const remaining = projects.filter((p) => p.id !== id);
+      setProjects(remaining);
+      if (currentProject?.id === id) {
+        if (remaining.length > 0) {
+          setCurrentProject(remaining[0]);
+          setActiveTab('dashboard');
+        } else {
+          setCurrentProject(null);
+          setActiveTab('landing');
+        }
+      }
+    } catch (err: any) {
+      showError('Failed to delete project.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleLoadSeedDemo = async () => {
+    try {
+      setIsLoading(true);
+      const demoProj = await api.createProject(
+        'Early warning churn prediction model analyzing fiber circuit telemetry, NOC ticket escalations, and contract renewal dates'
+      );
+      const withArtifacts = await api.generateDeliverables(demoProj.id, 'all');
+      setProjects((prev) => [withArtifacts, ...prev]);
+      setCurrentProject(withArtifacts);
+      setActiveTab('usecase');
+    } catch (err: any) {
+      showError('Failed to load demo template.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const updateProjectState = (proj: Project) => {
+    setCurrentProject(proj);
+    setProjects((prev) => prev.map((p) => (p.id === proj.id ? proj : p)));
+  };
+
+  const showError = (msg: string) => {
+    setErrorToast(msg);
+    setTimeout(() => setErrorToast(null), 4000);
+  };
+
+  // If user hasn't signed up or finished onboarding, display the onboarding flow
+  if (!currentUser || !currentUser.onboarding_completed) {
+    return <OnboardingView onComplete={handleOnboardingComplete} />;
+  }
+
+  return (
+    <div className="min-h-screen bg-[#F8FAFC] text-[#1E293B] flex font-sans">
+      {/* Left-Side Navigation Sidebar */}
+      <Sidebar
+        currentProject={currentProject}
+        allProjects={projects}
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        onSelectProject={handleSelectProject}
+        onNewProject={handleNewProject}
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onOpenCreditModal={() => setIsCreditModalOpen(true)}
+        currentUser={currentUser}
+        onLogout={handleLogout}
+        config={config}
+        mobileOpen={mobileOpen}
+        setMobileOpen={setMobileOpen}
+      />
+
+      {/* Main Workspace Area (Header + Tab Views) */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+        <Header
+          currentProject={currentProject}
+          activeTab={activeTab}
+          onLoadSeedDemo={handleLoadSeedDemo}
+          onNewProject={handleNewProject}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          onOpenCreditModal={() => setIsCreditModalOpen(true)}
+          currentUser={currentUser}
+          onLogout={handleLogout}
+          onToggleMobileMenu={() => setMobileOpen(true)}
+          config={config}
+        />
+
+        <main className="flex-1 pb-12 overflow-x-hidden min-w-0">
+          {errorToast && (
+            <div className="max-w-md mx-auto my-4 bg-rose-50 border border-rose-200 text-rose-700 p-3 rounded-lg text-xs font-semibold shadow-md flex items-center justify-between">
+              <span>{errorToast}</span>
+              <button onClick={() => setErrorToast(null)} className="cursor-pointer font-bold ml-2">
+                ×
+              </button>
+            </div>
+          )}
+
+          {activeTab === 'landing' && (
+            <LandingView onStartDiscovery={handleStartDiscovery} isLoading={isLoading} />
+          )}
+
+          {activeTab === 'dashboard' && (
+            <ProjectsDashboard
+              projects={projects}
+              onSelectProject={handleSelectProject}
+              onNewProject={handleNewProject}
+              onDuplicateProject={handleDuplicateProject}
+              onDeleteProject={handleDeleteProject}
+            />
+          )}
+
+          {activeTab === 'discovery' && currentProject && (
+            <DiscoveryWorkspace
+              project={currentProject}
+              onSendMessage={handleSendMessage}
+              onGenerateDeliverables={handleGenerateDeliverables}
+              onUpdateRequirement={handleUpdateRequirement}
+              isLoading={isLoading}
+            />
+          )}
+
+          {activeTab === 'usecase' && currentProject && (
+            <UseCaseView
+              useCase={currentProject.artifacts?.use_case}
+              onRegenerate={() => handleGenerateDeliverables('usecase')}
+              isLoading={isLoading}
+            />
+          )}
+
+          {activeTab === 'cost' && currentProject && (
+            <CostView
+              costModel={currentProject.artifacts?.cost_model}
+              onRegenerate={() => handleGenerateDeliverables('cost')}
+              isLoading={isLoading}
+            />
+          )}
+
+          {activeTab === 'sales' && currentProject && (
+            <SalesView
+              salesPlaybook={currentProject.artifacts?.sales_playbook}
+              onRegenerate={() => handleGenerateDeliverables('sales')}
+              isLoading={isLoading}
+            />
+          )}
+
+          {activeTab === 'market' && currentProject && (
+            <MarketView
+              marketStudy={currentProject.artifacts?.market_study}
+              onRegenerate={() => handleGenerateDeliverables('market')}
+              isLoading={isLoading}
+            />
+          )}
+
+          {activeTab === 'scorecard' && currentProject && (
+            <ScorecardView
+              scorecard={currentProject.artifacts?.opportunity_scorecard}
+              onRegenerate={() => handleGenerateDeliverables('scorecard')}
+              isLoading={isLoading}
+            />
+          )}
+        </main>
+      </div>
+
+      {/* Credit Wallet & Transaction Ledger Modal */}
+      <CreditModal
+        isOpen={isCreditModalOpen}
+        onClose={() => setIsCreditModalOpen(false)}
+      />
+
+      {/* Settings Modal */}
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        config={config}
+      />
+
+      {/* Real-time Credit Deduction Notification Toast */}
+      <CreditNotificationToast
+        transaction={latestTransaction}
+        onOpenLedger={() => setIsCreditModalOpen(true)}
+        onClose={() => setLatestTransaction(null)}
+      />
+    </div>
+  );
+}

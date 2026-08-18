@@ -1,0 +1,336 @@
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { InjectModel } from '@nestjs/sequelize';
+import { Project } from '../models/project.model';
+import { Membership } from '../models/membership.model';
+import { AgentsService } from '../agents/agents.service';
+import { LlmService } from '../llm/llm.service';
+import { CreditsService, CREDIT_RATES } from '../credits/credits.service';
+import {
+  ChatMessage,
+  Project as DomainProject,
+  StructuredRequirement,
+} from '../common/types/domain';
+
+function emptyRequirement(requirement: string): StructuredRequirement {
+  return {
+    problem_statement: requirement.trim(),
+    business_objective: '',
+    target_users: [],
+    target_industry: '',
+    target_geography: [],
+    current_process: '',
+    pain_points: [],
+    desired_outcomes: [],
+    data_sources: [],
+    integrations: [],
+    security_requirements: [],
+    compliance_requirements: [],
+    estimated_users: '',
+    estimated_volume: '',
+    availability_requirement: '',
+    latency_requirement: '',
+    deployment_preference: '',
+    budget_range: '',
+    timeline: '',
+    success_metrics: [],
+    assumptions: [],
+    open_questions: [],
+    facts: [requirement.trim()],
+    inferred: [],
+  };
+}
+
+@Injectable()
+export class ProjectsService {
+  constructor(
+    @InjectModel(Project) private readonly projectModel: typeof Project,
+    @InjectModel(Membership)
+    private readonly membershipModel: typeof Membership,
+    private readonly agents: AgentsService,
+    private readonly llm: LlmService,
+    private readonly credits: CreditsService,
+  ) {}
+
+  private async assertOrgMember(userId: string, organizationId: string) {
+    const m = await this.membershipModel.findOne({
+      where: { userId, organizationId },
+    });
+    if (!m) {
+      throw new ForbiddenException('Not a member of this organization');
+    }
+    return m;
+  }
+
+  private toDomain(p: Project): DomainProject {
+    return {
+      id: p.id,
+      title: p.title,
+      initial_requirement: p.initialRequirement,
+      status: p.status as DomainProject['status'],
+      provider_used: (p.providerUsed as any) || 'openai',
+      model_used: p.modelUsed,
+      created_at: p.createdAt?.toISOString?.() || new Date().toISOString(),
+      updated_at: p.updatedAt?.toISOString?.() || new Date().toISOString(),
+      requirement_state: p.requirementState as unknown as StructuredRequirement,
+      discovery_progress: p.discoveryProgress as any,
+      chat_history: (p.chatHistory || []) as unknown as ChatMessage[],
+      artifacts: (p.artifacts || {}) as any,
+      credit_usage: p.creditUsage as any,
+    };
+  }
+
+  async list(userId: string, organizationId: string) {
+    await this.assertOrgMember(userId, organizationId);
+    const rows = await this.projectModel.findAll({
+      where: { organizationId },
+      order: [['updatedAt', 'DESC']],
+    });
+    return rows.map((p) => this.toDomain(p));
+  }
+
+  async get(userId: string, organizationId: string, id: string) {
+    await this.assertOrgMember(userId, organizationId);
+    const p = await this.projectModel.findOne({
+      where: { id, organizationId },
+    });
+    if (!p) throw new NotFoundException('Project not found');
+    return this.toDomain(p);
+  }
+
+  async create(
+    userId: string,
+    organizationId: string,
+    requirement: string,
+    title?: string,
+  ) {
+    await this.assertOrgMember(userId, organizationId);
+    if (!requirement?.trim()) {
+      throw new BadRequestException('One-line requirement is required');
+    }
+
+    const projectTitle =
+      title ||
+      requirement.slice(0, 50) + (requirement.length > 50 ? '...' : '');
+
+    const chatHistory: ChatMessage[] = [
+      {
+        id: 'msg_1',
+        role: 'user',
+        content: requirement.trim(),
+        timestamp: new Date().toISOString(),
+      },
+    ];
+
+    let requirementState = emptyRequirement(requirement);
+    let discoveryProgress = {
+      overall_completeness: 20,
+      business_understanding: 40,
+      users_and_workflow: 10,
+      data_and_integrations: 10,
+      tech_and_scale: 10,
+      security_and_compliance: 10,
+      commercial_clarity: 10,
+      ready_to_generate: false,
+    };
+
+    try {
+      const discovery = this.agents.getDiscoveryAgent();
+      const result = await discovery.respondToUser(
+        chatHistory,
+        requirement.trim(),
+        requirementState,
+      );
+      chatHistory.push({
+        id: 'msg_2',
+        role: 'assistant',
+        content: result.response,
+        timestamp: new Date().toISOString(),
+      });
+      requirementState = result.updatedRequirement;
+      discoveryProgress = result.progress;
+    } catch (err) {
+      chatHistory.push({
+        id: 'msg_2',
+        role: 'assistant',
+        content:
+          'Welcome to Discovery! To tailor your solution blueprint, could you share more about your target users and key business goals?',
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    const row = await this.projectModel.create({
+      title: projectTitle,
+      initialRequirement: requirement.trim(),
+      status: 'discovering',
+      providerUsed: 'openai',
+      modelUsed: this.llm.getModel(),
+      requirementState,
+      discoveryProgress,
+      chatHistory,
+      artifacts: {},
+      organizationId,
+      createdByUserId: userId,
+    });
+
+    return this.toDomain(row);
+  }
+
+  async sendDiscoveryMessage(
+    userId: string,
+    organizationId: string,
+    id: string,
+    message: string,
+  ) {
+    await this.assertOrgMember(userId, organizationId);
+    if (!message?.trim()) {
+      throw new BadRequestException('Message content is required');
+    }
+
+    await this.credits.deduct({
+      userId,
+      amount: CREDIT_RATES.DISCOVERY_TURN,
+      actionType: 'discovery_turn',
+      projectId: id,
+      details: 'Discovery conversation turn',
+      modelUsed: this.llm.getModel(),
+    });
+
+    const row = await this.projectModel.findOne({
+      where: { id, organizationId },
+    });
+    if (!row) throw new NotFoundException('Project not found');
+
+    const domain = this.toDomain(row);
+    domain.chat_history.push({
+      id: `msg_${Date.now()}_u`,
+      role: 'user',
+      content: message.trim(),
+      timestamp: new Date().toISOString(),
+    });
+
+    const discovery = this.agents.getDiscoveryAgent();
+    const result = await discovery.respondToUser(
+      domain.chat_history,
+      domain.initial_requirement,
+      domain.requirement_state,
+    );
+
+    domain.chat_history.push({
+      id: `msg_${Date.now()}_a`,
+      role: 'assistant',
+      content: result.response,
+      timestamp: new Date().toISOString(),
+    });
+    domain.requirement_state = result.updatedRequirement;
+    domain.discovery_progress = result.progress;
+
+    await row.update({
+      chatHistory: domain.chat_history as any,
+      requirementState: domain.requirement_state as any,
+      discoveryProgress: domain.discovery_progress as any,
+    });
+
+    return this.toDomain(row);
+  }
+
+  async updateRequirement(
+    userId: string,
+    organizationId: string,
+    id: string,
+    body: Partial<StructuredRequirement>,
+  ) {
+    await this.assertOrgMember(userId, organizationId);
+    const row = await this.projectModel.findOne({
+      where: { id, organizationId },
+    });
+    if (!row) throw new NotFoundException('Project not found');
+
+    const next = { ...(row.requirementState as object), ...body };
+    await row.update({ requirementState: next });
+    return this.toDomain(row);
+  }
+
+  async generate(
+    userId: string,
+    organizationId: string,
+    id: string,
+    type: 'usecase' | 'cost' | 'sales' | 'market' | 'report' | 'all' = 'all',
+  ) {
+    await this.assertOrgMember(userId, organizationId);
+
+    const costMap: Record<string, number> = {
+      usecase: CREDIT_RATES.USECASE_GEN,
+      cost: CREDIT_RATES.COST_MODEL_GEN,
+      sales: CREDIT_RATES.SALES_PLAYBOOK_GEN,
+      market: CREDIT_RATES.MARKET_STUDY_GEN,
+      report: CREDIT_RATES.SCORECARD_GEN,
+      all: CREDIT_RATES.FULL_BLUEPRINT_GEN,
+    };
+
+    await this.credits.deduct({
+      userId,
+      amount: costMap[type] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN,
+      actionType:
+        type === 'all' ? 'full_blueprint' : (`${type}_generation` as string),
+      projectId: id,
+      details: `Generate deliverable: ${type}`,
+      modelUsed: this.llm.getModel(),
+    });
+
+    const row = await this.projectModel.findOne({
+      where: { id, organizationId },
+    });
+    if (!row) throw new NotFoundException('Project not found');
+
+    const orchestrator = this.agents.getOrchestrator();
+    const updated = await orchestrator.generateDeliverable(
+      this.toDomain(row),
+      type,
+    );
+
+    await row.update({
+      artifacts: updated.artifacts as any,
+      status: updated.status,
+    });
+
+    return this.toDomain(row);
+  }
+
+  async duplicate(userId: string, organizationId: string, id: string) {
+    await this.assertOrgMember(userId, organizationId);
+    const original = await this.projectModel.findOne({
+      where: { id, organizationId },
+    });
+    if (!original) throw new NotFoundException('Project not found');
+
+    const copy = await this.projectModel.create({
+      title: `${original.title} (Copy)`,
+      initialRequirement: original.initialRequirement,
+      status: original.status,
+      providerUsed: original.providerUsed,
+      modelUsed: original.modelUsed,
+      requirementState: original.requirementState,
+      discoveryProgress: original.discoveryProgress,
+      chatHistory: original.chatHistory,
+      artifacts: original.artifacts,
+      organizationId,
+      createdByUserId: userId,
+    });
+
+    return this.toDomain(copy);
+  }
+
+  async remove(userId: string, organizationId: string, id: string) {
+    await this.assertOrgMember(userId, organizationId);
+    const deleted = await this.projectModel.destroy({
+      where: { id, organizationId },
+    });
+    if (!deleted) throw new NotFoundException('Project not found');
+    return { success: true, message: 'Project deleted' };
+  }
+}

@@ -1,0 +1,17 @@
+node_modules
+npm-debug.log
+dist
+coverage
+.env
+.env.*
+!.env.example
+!.env.docker.example
+.git
+.gitignore
+backend
+data
+bun.lock
+docker-compose*.yml
+.dockerignore
+README.md
+**/*.md
