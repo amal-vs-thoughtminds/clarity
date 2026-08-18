@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import { IsNumber, Min } from 'class-validator';
-import { CreditsService } from './credits.service';
+import { CREDIT_RATES, CreditsService } from './credits.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
@@ -19,6 +19,11 @@ export class CreditsController {
   @Get()
   getAccount(@CurrentUser() user: AuthUser) {
     return this.credits.getAccount(user.userId);
+  }
+
+  @Get('rates')
+  getRates() {
+    return CREDIT_RATES;
   }
 
   @Post('refill')

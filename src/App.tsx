@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from './services/api.js';
 import { authService } from './services/authService.js';
-import { creditService, CREDIT_RATES } from './services/creditService.js';
+import { creditService } from './services/creditService.js';
 import { Project, StructuredRequirement, ChatMessage, UserAccount, CreditTransaction } from './types/index.js';
 import { Sidebar } from './components/Sidebar.js';
 import { Header } from './components/Header.js';
@@ -137,7 +137,7 @@ export default function App() {
     if (!currentProject) return;
 
     // Check Credit Availability
-    if (!creditService.hasEnoughCredit(CREDIT_RATES.DISCOVERY_TURN)) {
+    if (!creditService.hasEnoughCredit(creditService.getRates().DISCOVERY_TURN)) {
       showError('Insufficient AI Credit. Please top up your sandbox balance.');
       setIsCreditModalOpen(true);
       return;
@@ -163,7 +163,7 @@ export default function App() {
       setIsLoading(true);
       const updatedProj = await api.sendDiscoveryMessage(currentProject.id, message);
       const tx = await creditService.deduct({
-        amount: CREDIT_RATES.DISCOVERY_TURN,
+        amount: creditService.getRates().DISCOVERY_TURN,
         action_type: 'discovery_turn',
         details: 'Discovery Question Turn',
         project_id: currentProject.id,
@@ -197,18 +197,19 @@ export default function App() {
   ) => {
     if (!currentProject) return;
 
+    const rates = creditService.getRates();
     const costAmount =
       type === 'all'
-        ? CREDIT_RATES.FULL_BLUEPRINT_GEN
+        ? rates.FULL_BLUEPRINT_GEN
         : type === 'usecase'
-        ? CREDIT_RATES.USECASE_GEN
+        ? rates.USECASE_GEN
         : type === 'cost'
-        ? CREDIT_RATES.COST_MODEL_GEN
+        ? rates.COST_MODEL_GEN
         : type === 'sales'
-        ? CREDIT_RATES.SALES_PLAYBOOK_GEN
+        ? rates.SALES_PLAYBOOK_GEN
         : type === 'market'
-        ? CREDIT_RATES.MARKET_STUDY_GEN
-        : CREDIT_RATES.SCORECARD_GEN;
+        ? rates.MARKET_STUDY_GEN
+        : rates.SCORECARD_GEN;
 
     // Check credit availability
     if (!creditService.hasEnoughCredit(costAmount)) {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Zap, ArrowDownRight, PlusCircle, CheckCircle2, Info, Clock, Layers, Sparkles, ShieldCheck } from 'lucide-react';
-import { creditService, CREDIT_RATES } from '../services/creditService.js';
+import { creditService } from '../services/creditService.js';
 import { CreditAccount } from '../types/index.js';
 
 interface CreditModalProps {
@@ -17,6 +17,8 @@ export const CreditModal: React.FC<CreditModalProps> = ({ isOpen, onClose }) => 
   }, []);
 
   if (!isOpen) return null;
+
+  const rates = creditService.getRates();
 
   const handleRefill = async () => {
     await creditService.refill(1.0);
@@ -117,25 +119,25 @@ export const CreditModal: React.FC<CreditModalProps> = ({ isOpen, onClose }) => 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
               <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-3 rounded-lg text-left">
                 <span className="text-[10px] text-[#64748B] uppercase font-semibold block">Discovery Chat Turn</span>
-                <span className="text-sm font-bold font-mono text-[#0F172A]">${CREDIT_RATES.DISCOVERY_TURN.toFixed(4)}</span>
+                <span className="text-sm font-bold font-mono text-[#0F172A]">${rates.DISCOVERY_TURN.toFixed(4)}</span>
                 <span className="text-[10px] text-[#64748B] block">~1,500 tokens</span>
               </div>
 
               <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-3 rounded-lg text-left">
                 <span className="text-[10px] text-[#64748B] uppercase font-semibold block">Use Case Blueprint</span>
-                <span className="text-sm font-bold font-mono text-[#0F172A]">${CREDIT_RATES.USECASE_GEN.toFixed(4)}</span>
+                <span className="text-sm font-bold font-mono text-[#0F172A]">${rates.USECASE_GEN.toFixed(4)}</span>
                 <span className="text-[10px] text-[#64748B] block">Full architecture doc</span>
               </div>
 
               <div className="bg-[#F8FAFC] border border-[#E2E8F0] p-3 rounded-lg text-left">
                 <span className="text-[10px] text-[#64748B] uppercase font-semibold block">Cost / Sales / Market</span>
-                <span className="text-sm font-bold font-mono text-[#0F172A]">${CREDIT_RATES.COST_MODEL_GEN.toFixed(4)}</span>
+                <span className="text-sm font-bold font-mono text-[#0F172A]">${rates.COST_MODEL_GEN.toFixed(4)}</span>
                 <span className="text-[10px] text-[#64748B] block">Per artifact doc</span>
               </div>
 
               <div className="bg-[#EFF6FF] border border-[#BFDBFE] p-3 rounded-lg text-left">
                 <span className="text-[10px] text-[#1E40AF] uppercase font-bold block">Full Solution Package</span>
-                <span className="text-sm font-bold font-mono text-[#2563EB]">${CREDIT_RATES.FULL_BLUEPRINT_GEN.toFixed(4)}</span>
+                <span className="text-sm font-bold font-mono text-[#2563EB]">${rates.FULL_BLUEPRINT_GEN.toFixed(4)}</span>
                 <span className="text-[10px] text-[#2563EB] block">All 5 deliverables</span>
               </div>
             </div>

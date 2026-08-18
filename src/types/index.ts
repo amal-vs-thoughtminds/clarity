@@ -415,6 +415,18 @@ export interface CreditAccount {
   transactions: CreditTransaction[];
 }
 
+/** USD cost per unit of AI work; authoritative values live on the backend (GET /api/credits/rates). */
+export interface CreditRates {
+  DISCOVERY_TURN: number;
+  USECASE_GEN: number;
+  COST_MODEL_GEN: number;
+  SALES_PLAYBOOK_GEN: number;
+  MARKET_STUDY_GEN: number;
+  SCORECARD_GEN: number;
+  FULL_BLUEPRINT_GEN: number;
+  REQUIREMENT_UPDATE: number;
+}
+
 export interface OnboardingChatTurn {
   id: string;
   role: 'user' | 'assistant' | 'system';

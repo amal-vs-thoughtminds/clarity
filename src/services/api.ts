@@ -4,6 +4,7 @@ import {
   OnboardingChatTurn,
   OrganizationProfile,
   CreditAccount,
+  CreditRates,
 } from '../types/index.js';
 import { apiFetch } from './http.js';
 
@@ -35,6 +36,10 @@ export const api = {
 
   async getCredits(): Promise<CreditAccount> {
     return apiFetch('/api/credits');
+  },
+
+  async getCreditRates(): Promise<CreditRates> {
+    return apiFetch('/api/credits/rates');
   },
 
   async refillCredits(amount: number): Promise<CreditAccount> {

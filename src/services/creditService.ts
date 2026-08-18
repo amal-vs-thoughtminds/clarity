@@ -1,7 +1,9 @@
-import { CreditAccount, CreditTransaction } from '../types/index.js';
+import { CreditAccount, CreditRates, CreditTransaction } from '../types/index.js';
 import { api } from './api.js';
 
-export const CREDIT_RATES = {
+// Fallback shown only until the first fetch of GET /api/credits/rates resolves.
+// The backend's CREDIT_RATES in credits.service.ts is the source of truth.
+const FALLBACK_RATES: CreditRates = {
   DISCOVERY_TURN: 0.0125,
   USECASE_GEN: 0.018,
   COST_MODEL_GEN: 0.016,
@@ -15,6 +17,7 @@ export const CREDIT_RATES = {
 type CreditListener = (account: CreditAccount) => void;
 const listeners: Set<CreditListener> = new Set();
 let cached: CreditAccount | null = null;
+let cachedRates: CreditRates | null = null;
 
 function notify(account: CreditAccount) {
   cached = account;
@@ -33,13 +36,21 @@ export const creditService = {
     );
   },
 
+  getRates(): CreditRates {
+    return cachedRates || FALLBACK_RATES;
+  },
+
   subscribe(listener: CreditListener): () => void {
     listeners.add(listener);
     return () => listeners.delete(listener);
   },
 
   async refresh(): Promise<CreditAccount> {
-    const account = await api.getCredits();
+    const [account, rates] = await Promise.all([
+      api.getCredits(),
+      api.getCreditRates().catch(() => cachedRates || FALLBACK_RATES),
+    ]);
+    cachedRates = rates;
     notify(account);
     return account;
   },
