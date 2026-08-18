@@ -30,15 +30,23 @@ export default function App() {
   const [latestTransaction, setLatestTransaction] = useState<CreditTransaction | null>(null);
   const [errorToast, setErrorToast] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+  const [authModalMode, setAuthModalMode] = useState<'signup' | 'signin'>('signup');
+  const [pendingRequirement, setPendingRequirement] = useState<string | null>(null);
+  const [isBootstrapping, setIsBootstrapping] = useState<boolean>(true);
 
   // Initialize Auth & App Data
   useEffect(() => {
     (async () => {
-      const user = await authService.bootstrap();
-      setCurrentUser(user);
-      if (user?.onboarding_completed && user.organization?.id) {
-        await creditService.refresh().catch(() => null);
-        await loadInitialData();
+      try {
+        const user = await authService.bootstrap();
+        setCurrentUser(user);
+        if (user?.onboarding_completed && user.organization?.id) {
+          await creditService.refresh().catch(() => null);
+          await loadInitialData();
+        }
+      } finally {
+        setIsBootstrapping(false);
       }
     })();
   }, []);
@@ -79,9 +87,12 @@ export default function App() {
   const handleLogout = () => {
     authService.logout();
     setCurrentUser(null);
+    setProjects([]);
+    setCurrentProject(null);
+    setActiveTab('landing');
   };
 
-  const handleStartDiscovery = async (requirement: string) => {
+  const startDiscoveryWithRequirement = async (requirement: string) => {
     try {
       setIsLoading(true);
       const newProj = await api.createProject(requirement);
@@ -92,6 +103,33 @@ export default function App() {
       showError('Failed to initialize discovery session.');
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleStartDiscovery = async (requirement: string) => {
+    if (!currentUser || !currentUser.onboarding_completed) {
+      setPendingRequirement(requirement);
+      setAuthModalMode('signup');
+      setIsAuthModalOpen(true);
+      return;
+    }
+    await startDiscoveryWithRequirement(requirement);
+  };
+
+  const handleOpenSignIn = () => {
+    setAuthModalMode('signin');
+    setIsAuthModalOpen(true);
+  };
+
+  const handleAuthModalComplete = async (user: UserAccount) => {
+    setCurrentUser(user);
+    setIsAuthModalOpen(false);
+    await creditService.refresh().catch(() => null);
+    await loadInitialData();
+    if (pendingRequirement) {
+      const requirement = pendingRequirement;
+      setPendingRequirement(null);
+      await startDiscoveryWithRequirement(requirement);
     }
   };
 
@@ -292,9 +330,58 @@ export default function App() {
     setTimeout(() => setErrorToast(null), 4000);
   };
 
-  // If user hasn't signed up or finished onboarding, display the onboarding flow
-  if (!currentUser || !currentUser.onboarding_completed) {
-    return <OnboardingView onComplete={handleOnboardingComplete} />;
+  const isAuthenticated = Boolean(currentUser && currentUser.onboarding_completed);
+
+  // Avoid a landing-page flash while we check for an existing session.
+  if (isBootstrapping) {
+    return <div className="min-h-screen bg-[#F8FAFC]" />;
+  }
+
+  // Signed-out (or not-yet-onboarded) visitors see the use case entry page first;
+  // signup/sign-in only appears as a popup once they try to act on it.
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-[#F8FAFC] text-[#1E293B] font-sans">
+        <header className="bg-white border-b border-[#E2E8F0] px-6 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-[#0F172A] text-base">UseCase Studio</span>
+            <span className="bg-[#EFF6FF] text-[#2563EB] font-semibold text-[10px] px-1.5 py-0.5 rounded border border-[#BFDBFE]">
+              Multi-tenant
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={handleOpenSignIn}
+            className="text-xs font-semibold text-[#2563EB] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 rounded-lg cursor-pointer"
+          >
+            Sign in
+          </button>
+        </header>
+
+        {errorToast && (
+          <div className="max-w-md mx-auto my-4 bg-rose-50 border border-rose-200 text-rose-700 p-3 rounded-lg text-xs font-semibold shadow-md flex items-center justify-between">
+            <span>{errorToast}</span>
+            <button onClick={() => setErrorToast(null)} className="cursor-pointer font-bold ml-2">
+              ×
+            </button>
+          </div>
+        )}
+
+        <LandingView onStartDiscovery={handleStartDiscovery} isLoading={isLoading} />
+
+        {isAuthModalOpen && (
+          <OnboardingView
+            isModal
+            initialMode={authModalMode}
+            onClose={() => {
+              setIsAuthModalOpen(false);
+              setPendingRequirement(null);
+            }}
+            onComplete={handleAuthModalComplete}
+          />
+        )}
+      </div>
+    );
   }
 
   return (

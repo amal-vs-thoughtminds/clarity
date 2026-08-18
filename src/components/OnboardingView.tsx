@@ -11,6 +11,7 @@ import {
   Send,
   Globe,
   Lock,
+  X,
 } from 'lucide-react';
 import {
   UserAccount,
@@ -23,6 +24,11 @@ import { api } from '../services/api.js';
 
 interface OnboardingViewProps {
   onComplete: (user: UserAccount) => void;
+  /** Render as a centered popup overlay (used when a signed-out visitor tries to act on the landing page) instead of a full page. */
+  isModal?: boolean;
+  /** Only relevant when isModal is true — lets the visitor dismiss the popup without completing signup. */
+  onClose?: () => void;
+  initialMode?: 'signup' | 'signin';
 }
 
 const emptyOrg = (): OrganizationProfile => ({
@@ -40,8 +46,13 @@ const emptyOrg = (): OrganizationProfile => ({
   created_at: new Date().toISOString(),
 });
 
-export const OnboardingView: React.FC<OnboardingViewProps> = ({ onComplete }) => {
-  const [mode, setMode] = useState<'signup' | 'signin'>('signup');
+export const OnboardingView: React.FC<OnboardingViewProps> = ({
+  onComplete,
+  isModal = false,
+  onClose,
+  initialMode = 'signup',
+}) => {
+  const [mode, setMode] = useState<'signup' | 'signin'>(initialMode);
   const [step, setStep] = useState<'account' | 'org' | 'ai_chat'>('account');
 
   const [fullName, setFullName] = useState('');
@@ -270,18 +281,49 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onComplete }) =>
     }
   };
 
-  return (
-    <div className="min-h-screen bg-[#F8FAFC] flex flex-col">
-      <header className="bg-white border-b border-[#E2E8F0] px-6 h-16 flex items-center">
-        <div className="flex items-center gap-2">
-          <span className="font-bold text-[#0F172A] text-base">UseCase Studio</span>
-          <span className="bg-[#EFF6FF] text-[#2563EB] font-semibold text-[10px] px-1.5 py-0.5 rounded border border-[#BFDBFE]">
-            Multi-tenant
-          </span>
-        </div>
-      </header>
+  const body = (
+    <div
+      className={
+        isModal
+          ? 'w-full max-w-lg max-h-[85vh] overflow-y-auto bg-white rounded-xl shadow-2xl'
+          : 'min-h-screen bg-[#F8FAFC] flex flex-col'
+      }
+    >
+      {isModal ? (
+        <header className="bg-white border-b border-[#E2E8F0] px-6 h-16 flex items-center justify-between sticky top-0 rounded-t-xl">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-[#0F172A] text-base">UseCase Studio</span>
+            <span className="bg-[#EFF6FF] text-[#2563EB] font-semibold text-[10px] px-1.5 py-0.5 rounded border border-[#BFDBFE]">
+              Multi-tenant
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="text-[#94A3B8] hover:text-[#334155] cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </header>
+      ) : (
+        <header className="bg-white border-b border-[#E2E8F0] px-6 h-16 flex items-center">
+          <div className="flex items-center gap-2">
+            <span className="font-bold text-[#0F172A] text-base">UseCase Studio</span>
+            <span className="bg-[#EFF6FF] text-[#2563EB] font-semibold text-[10px] px-1.5 py-0.5 rounded border border-[#BFDBFE]">
+              Multi-tenant
+            </span>
+          </div>
+        </header>
+      )}
 
-      <main className="flex-1 max-w-3xl w-full mx-auto p-6 flex flex-col justify-center">
+      <main
+        className={
+          isModal
+            ? 'flex-1 w-full mx-auto p-6'
+            : 'flex-1 max-w-3xl w-full mx-auto p-6 flex flex-col justify-center'
+        }
+      >
         {formError && (
           <div className="mb-4 bg-rose-50 border border-rose-200 text-rose-700 p-3 rounded-lg text-xs font-semibold">
             {formError}
@@ -547,6 +589,19 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({ onComplete }) =>
           </div>
         )}
       </main>
+    </div>
+  );
+
+  if (!isModal) return body;
+
+  return (
+    <div
+      className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+    >
+      {body}
     </div>
   );
 };
