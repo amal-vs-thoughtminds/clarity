@@ -323,7 +323,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             <div className="flex items-center gap-2 truncate">
               <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               <span className="font-mono text-[11px] font-medium text-slate-800 truncate">
-                {config?.llm_provider || 'Gemini 3.6 Flash'}
+                {config?.model || 'gpt-4o-mini'}
               </span>
             </div>
             <Settings className="w-3.5 h-3.5 text-slate-400 hover:text-slate-600 shrink-0" />

@@ -164,7 +164,13 @@ export default function App() {
         ? CREDIT_RATES.FULL_BLUEPRINT_GEN
         : type === 'usecase'
         ? CREDIT_RATES.USECASE_GEN
-        : CREDIT_RATES.COST_MODEL_GEN;
+        : type === 'cost'
+        ? CREDIT_RATES.COST_MODEL_GEN
+        : type === 'sales'
+        ? CREDIT_RATES.SALES_PLAYBOOK_GEN
+        : type === 'market'
+        ? CREDIT_RATES.MARKET_STUDY_GEN
+        : CREDIT_RATES.SCORECARD_GEN;
 
     // Check credit availability
     if (!creditService.hasEnoughCredit(costAmount)) {

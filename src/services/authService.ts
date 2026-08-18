@@ -200,7 +200,7 @@ export const authService = {
       method: 'PATCH',
       body: JSON.stringify({
         name: updates.name,
-        websiteUrl: updates.websiteUrl || updates.domain,
+        websiteUrl: updates.websiteUrl,
         domain: updates.domain,
         industry: updates.industry,
         size: updates.size,

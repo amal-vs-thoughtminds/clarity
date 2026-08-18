@@ -24,7 +24,10 @@ export const CreditModal: React.FC<CreditModalProps> = ({ isOpen, onClose }) => 
     setTimeout(() => setRefillSuccess(false), 3000);
   };
 
-  const percentageRemaining = Math.min(100, Math.max(0, (account.available_balance / Math.max(1, account.total_granted)) * 100));
+  const percentageRemaining = Math.min(
+    100,
+    Math.max(0, account.total_granted > 0 ? (account.available_balance / account.total_granted) * 100 : 0),
+  );
 
   return (
     <div className="fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
@@ -150,38 +153,48 @@ export const CreditModal: React.FC<CreditModalProps> = ({ isOpen, onClose }) => 
 
             <div className="border border-[#E2E8F0] rounded-xl overflow-hidden bg-white">
               <div className="max-h-60 overflow-y-auto divide-y divide-[#E2E8F0]">
-                {account.transactions.map((tx) => (
-                  <div key={tx.id} className="p-3 hover:bg-[#F8FAFC] transition-colors flex items-center justify-between text-xs">
-                    <div className="space-y-0.5 pr-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-[#0F172A]">{tx.details}</span>
-                        {tx.project_title && (
-                          <span className="bg-[#F1F5F9] text-[#475569] text-[10px] px-1.5 py-0.5 rounded font-mono truncate max-w-[150px]">
-                            {tx.project_title}
+                {account.transactions.map((tx, idx) => {
+                  // Transactions are sorted newest-first; the credited amount for a
+                  // grant/refill is the balance delta versus the prior (older) entry.
+                  const priorBalance =
+                    idx < account.transactions.length - 1
+                      ? account.transactions[idx + 1].balance_after
+                      : 0;
+                  const creditedAmount = Math.max(0, tx.balance_after - priorBalance);
+
+                  return (
+                    <div key={tx.id} className="p-3 hover:bg-[#F8FAFC] transition-colors flex items-center justify-between text-xs">
+                      <div className="space-y-0.5 pr-2">
+                        <div className="flex items-center gap-2">
+                          <span className="font-semibold text-[#0F172A]">{tx.details}</span>
+                          {tx.project_title && (
+                            <span className="bg-[#F1F5F9] text-[#475569] text-[10px] px-1.5 py-0.5 rounded font-mono truncate max-w-[150px]">
+                              {tx.project_title}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-3 text-[10px] text-[#64748B]">
+                          <span>{new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+                          {tx.input_tokens ? (
+                            <span>• ~{(tx.input_tokens + (tx.output_tokens || 0)).toLocaleString()} tokens</span>
+                          ) : null}
+                          <span>• Bal: ${tx.balance_after.toFixed(4)}</span>
+                        </div>
+                      </div>
+
+                      <div className="text-right shrink-0">
+                        {tx.amount_deducted > 0 ? (
+                          <span className="font-mono font-bold text-rose-600 flex items-center gap-0.5 justify-end">
+                            <ArrowDownRight className="w-3 h-3" />
+                            -${tx.amount_deducted.toFixed(4)}
                           </span>
+                        ) : (
+                          <span className="font-mono font-bold text-emerald-600">+${creditedAmount.toFixed(4)}</span>
                         )}
                       </div>
-                      <div className="flex items-center gap-3 text-[10px] text-[#64748B]">
-                        <span>{new Date(tx.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
-                        {tx.input_tokens ? (
-                          <span>• ~{(tx.input_tokens + (tx.output_tokens || 0)).toLocaleString()} tokens</span>
-                        ) : null}
-                        <span>• Bal: ${tx.balance_after.toFixed(4)}</span>
-                      </div>
                     </div>
-
-                    <div className="text-right shrink-0">
-                      {tx.amount_deducted > 0 ? (
-                        <span className="font-mono font-bold text-rose-600 flex items-center gap-0.5 justify-end">
-                          <ArrowDownRight className="w-3 h-3" />
-                          -${tx.amount_deducted.toFixed(4)}
-                        </span>
-                      ) : (
-                        <span className="font-mono font-bold text-emerald-600">+$1.0000</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           </div>

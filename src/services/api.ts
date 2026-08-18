@@ -87,9 +87,11 @@ export const api = {
       | 'report'
       | 'all' = 'all',
   ): Promise<Project> {
+    // Backend only recognizes 'report' for the synthesis/scorecard step.
+    const backendType = type === 'scorecard' ? 'report' : type;
     return apiFetch(`/api/projects/${id}/generate`, {
       method: 'POST',
-      body: JSON.stringify({ type }),
+      body: JSON.stringify({ type: backendType }),
     });
   },
 

@@ -64,7 +64,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, c
               <div className="p-3 bg-[#F7F8FA] rounded-lg border border-[#E4E7EC] space-y-1">
                 <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wider block">Active LLM Provider</span>
                 <div className="flex items-center justify-between">
-                  <span className="font-bold text-[#172235] text-sm uppercase">{config?.llm_provider || 'Gemini'}</span>
+                  <span className="font-bold text-[#172235] text-sm uppercase">{config?.llm_provider || 'OpenAI'}</span>
                   <span className="bg-[#E6F4ED] text-[#16865C] font-semibold text-[10px] px-2 py-0.5 rounded border border-[#16865C]/30 flex items-center gap-1">
                     <Check className="w-3 h-3" /> Server Proxy Active
                   </span>
@@ -73,7 +73,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, c
 
               <div className="p-3 bg-[#F7F8FA] rounded-lg border border-[#E4E7EC] space-y-1">
                 <span className="text-[10px] font-bold text-[#667085] uppercase tracking-wider block">Default Foundation Model</span>
-                <div className="font-mono text-[#263445] font-semibold">{config?.model || 'gemini-3.7-flash'}</div>
+                <div className="font-mono text-[#263445] font-semibold">{config?.model || 'gpt-4o-mini'}</div>
               </div>
 
               <div className="p-3 bg-[#EFF6FF] rounded-lg border border-[#2563EB]/30 space-y-1">
@@ -82,7 +82,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, c
                   <span>Enterprise API Key Management</span>
                 </div>
                 <p className="text-[#263445] text-[11px] leading-relaxed">
-                  API Keys are securely sourced from server environment variables (<code className="font-mono text-[#2563EB]">GEMINI_API_KEY</code>). Client browsers never receive or expose secrets.
+                  API Keys are securely sourced from server environment variables (<code className="font-mono text-[#2563EB]">OPENAI_API_KEY</code>). Client browsers never receive or expose secrets.
                 </p>
               </div>
             </div>
