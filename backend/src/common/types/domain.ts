@@ -178,7 +178,7 @@ export interface CostScenario {
     calls_per_day: number;
     avg_input_tokens: number;
     avg_output_tokens: number;
-    recommended_model?: 'gemini-flash' | 'gemini-pro' | 'gpt4o';
+    recommended_model?: 'gpt-4o-mini' | 'gemini-flash' | 'gemini-pro' | 'gpt4o' | 'claude-sonnet';
   };
 }
 
@@ -202,6 +202,10 @@ export interface LLMCostVariables {
 
 export interface CostModel {
   currency: string;
+  /** The single cloud provider (e.g. "AWS", "Google Cloud", "Microsoft Azure") every
+   * infrastructure line item below is priced against — either the company's declared
+   * primary_cloud, or the best-fit provider the agent picked when none was declared. */
+  cloud_provider: string;
   scenarios: CostScenario[];
   one_time_build_cost: { min: number; recommended: number; enterprise: number };
   monthly_infrastructure: MonthlyInfraCost[];

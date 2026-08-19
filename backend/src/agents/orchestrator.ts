@@ -15,6 +15,11 @@ export type TaskCompleteHandler = (
   usage: LLMUsage,
 ) => void | Promise<void>;
 
+export interface OrgCloudContext {
+  primaryCloud?: string;
+  techStack?: string[];
+}
+
 const ZERO_USAGE: LLMUsage = { inputTokens: 0, outputTokens: 0 };
 
 export class Orchestrator {
@@ -42,6 +47,7 @@ export class Orchestrator {
     project: Project,
     type: 'usecase' | 'cost' | 'sales' | 'market' | 'report' | 'all',
     onTaskComplete?: TaskCompleteHandler,
+    orgContext?: OrgCloudContext,
   ): Promise<Project> {
     const updatedProject: Project = { ...project, status: 'generating' };
     const req = project.requirement_state;
@@ -78,7 +84,7 @@ export class Orchestrator {
           let success = false;
           let usage = ZERO_USAGE;
           try {
-            const result = await this.costAgent.generate(req);
+            const result = await this.costAgent.generate(req, orgContext);
             updatedProject.artifacts.cost_model = result.data;
             usage = result.usage;
             succeeded++;

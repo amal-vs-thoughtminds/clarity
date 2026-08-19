@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { SequelizeModule } from '@nestjs/sequelize';
-import { Project, Membership } from '../models';
+import { Project, Membership, Organization } from '../models';
 import { ProjectsService } from './projects.service';
 import { ProjectsController } from './projects.controller';
 import { AgentsModule } from '../agents/agents.module';
@@ -9,7 +9,7 @@ import { CreditsModule } from '../credits/credits.module';
 
 @Module({
   imports: [
-    SequelizeModule.forFeature([Project, Membership]),
+    SequelizeModule.forFeature([Project, Membership, Organization]),
     AgentsModule,
     LlmModule,
     CreditsModule,

@@ -15,7 +15,10 @@ CRITICAL ESTIMATION RULES:
    - "confidence": "High" | "Medium" | "Low"
    - "scope_summary": 1-2 sentence description of what is included in this tier
    - "workstream_breakdown": Array of specific engineering workstreams for this scenario (e.g., UX, Frontend, Backend & Integrations, AI Engineering, QA, DevOps) with person_days, blended_rate, and cost.
-   - "monthly_infrastructure": Array of cloud infrastructure items for this specific tier
+   - "monthly_infrastructure": Array of cloud infrastructure items for THIS specific tier — the Small/Lean
+     tier should list fewer, cheaper, single-instance items; Recommended should add HA/autoscaling/vector
+     search/monitoring; Enterprise should add multi-region, dedicated clusters, and security/SIEM services.
+     Each tier's list must be genuinely different in scope, not the same items with only the price changed.
    - "llm_simulator_defaults": Specific simulator values appropriate for this tier ({ "calls_per_day": number, "avg_input_tokens": number, "avg_output_tokens": number, "recommended_model": "gpt-4o-mini" | "gemini-flash" | "gemini-pro" | "gpt4o" | "claude-sonnet" })
 4. Itemize overall monthly cloud infrastructure costs and overall LLM cost assumptions.
 5. All calculations must realistically reflect the specific domain and use case.
@@ -26,10 +29,20 @@ CRITICAL ESTIMATION RULES:
    integration count, and data volume. Two structurally different use cases landing on the same
    estimated_total (especially exactly 48000, 95000, or 195000) is a sign you copied the example instead
    of calculating — recheck your work if that happens.
+7. Set the top-level "cloud_provider" field to a single real provider (per the cloud-provider instruction
+   given below, right after the requirement state) and make EVERY "item" in EVERY scenario's
+   monthly_infrastructure — plus the top-level monthly_infrastructure rollup — name a real, specific
+   service from that exact same provider (e.g. for AWS: "Amazon ECS Fargate", "Amazon RDS for PostgreSQL
+   (Multi-AZ)", "Amazon OpenSearch Service"; for Google Cloud: "Cloud Run", "Cloud SQL for PostgreSQL",
+   "Vertex AI Vector Search"; for Azure: "Azure Container Apps", "Azure Database for PostgreSQL",
+   "Azure AI Search"). Never mix services from more than one provider in the same cost model, and never
+   use a generic/vendor-neutral name like "Managed Database" once a provider has been chosen.
 
-Required JSON Structure:
+Required JSON Structure (this worked example uses AWS — if a different provider applies, use ITS real
+service names instead, following the same specific, non-generic naming pattern):
 {
   "currency": "USD",
+  "cloud_provider": "AWS",
   "scenarios": [
     {
       "name": "Small / Lean MVP",
@@ -44,9 +57,9 @@ Required JSON Structure:
         { "workstream": "QA & Pilot Deployment", "person_days": 8, "blended_rate": 700, "cost": 5600 }
       ],
       "monthly_infrastructure": [
-        { "category": "Compute", "item": "Cloud Run Serverless Container", "estimated_monthly": 60, "notes": "Single instance / low traffic" },
-        { "category": "Database", "item": "Managed Postgres (Small)", "estimated_monthly": 50, "notes": "Shared compute" },
-        { "category": "Vector DB", "item": "Serverless Pinecone / pgvector", "estimated_monthly": 40, "notes": "Up to 50k vectors" }
+        { "category": "Compute", "item": "AWS Lambda (Serverless Functions)", "estimated_monthly": 60, "notes": "Single-region / low traffic" },
+        { "category": "Database", "item": "Amazon RDS for PostgreSQL (db.t3.small)", "estimated_monthly": 50, "notes": "Single-AZ, shared compute" },
+        { "category": "Vector DB", "item": "pgvector extension on the same RDS instance", "estimated_monthly": 40, "notes": "Up to 50k vectors, no separate service yet" }
       ],
       "llm_simulator_defaults": {
         "calls_per_day": 500,
@@ -69,10 +82,10 @@ Required JSON Structure:
         { "workstream": "Comprehensive QA & E2E Testing", "person_days": 10, "blended_rate": 600, "cost": 6000 }
       ],
       "monthly_infrastructure": [
-        { "category": "Compute", "item": "Autoscaling Cloud Run Cluster", "estimated_monthly": 180, "notes": "Multi-replica scaling" },
-        { "category": "Database", "item": "High Availability Cloud SQL", "estimated_monthly": 160, "notes": "Automated daily backups" },
-        { "category": "Vector DB", "item": "Managed Vector Search", "estimated_monthly": 120, "notes": "High query throughput" },
-        { "category": "Monitoring", "item": "Cloud Logging & Datadog APM", "estimated_monthly": 75, "notes": "Full tracing and alerts" }
+        { "category": "Compute", "item": "Amazon ECS on Fargate (Autoscaling)", "estimated_monthly": 180, "notes": "Multi-task autoscaling service" },
+        { "category": "Database", "item": "Amazon RDS for PostgreSQL (Multi-AZ)", "estimated_monthly": 160, "notes": "Automated daily backups, standby replica" },
+        { "category": "Vector DB", "item": "Amazon OpenSearch Service (Vector Engine)", "estimated_monthly": 120, "notes": "High query throughput" },
+        { "category": "Monitoring", "item": "Amazon CloudWatch + AWS X-Ray", "estimated_monthly": 75, "notes": "Full tracing and alerting" }
       ],
       "llm_simulator_defaults": {
         "calls_per_day": 2500,
@@ -96,11 +109,11 @@ Required JSON Structure:
         { "workstream": "Dedicated QA Automation & Load Testing", "person_days": 18, "blended_rate": 650, "cost": 11500 }
       ],
       "monthly_infrastructure": [
-        { "category": "Compute", "item": "Multi-Region Kubernetes / Cloud Run Cluster", "estimated_monthly": 450, "notes": "99.99% SLA HA setup" },
-        { "category": "Database", "item": "Enterprise Dedicated Database with Read Replicas", "estimated_monthly": 380, "notes": "Encrypted multi-AZ" },
-        { "category": "Vector DB", "item": "Dedicated Vector Cluster", "estimated_monthly": 280, "notes": "Sub-10ms query latency" },
-        { "category": "Security & SIEM", "item": "Enterprise SSO, KMS & Audit Logs", "estimated_monthly": 220, "notes": "SOC 2 compliant retention" },
-        { "category": "Monitoring", "item": "Full-Stack APM & Synthetic Monitoring", "estimated_monthly": 150, "notes": "24/7 incident alerting" }
+        { "category": "Compute", "item": "Amazon EKS (Multi-Region Cluster)", "estimated_monthly": 450, "notes": "99.99% SLA HA setup" },
+        { "category": "Database", "item": "Amazon Aurora PostgreSQL Global Database", "estimated_monthly": 380, "notes": "Encrypted, cross-region read replicas" },
+        { "category": "Vector DB", "item": "Dedicated Amazon OpenSearch Cluster", "estimated_monthly": 280, "notes": "Sub-10ms query latency" },
+        { "category": "Security & SIEM", "item": "AWS IAM, KMS & CloudTrail", "estimated_monthly": 220, "notes": "SOC 2 compliant audit retention" },
+        { "category": "Monitoring", "item": "Amazon CloudWatch + Datadog APM", "estimated_monthly": 150, "notes": "24/7 incident alerting" }
       ],
       "llm_simulator_defaults": {
         "calls_per_day": 15000,
@@ -112,10 +125,10 @@ Required JSON Structure:
   ],
   "one_time_build_cost": { "min": 48000, "recommended": 95000, "enterprise": 195000 },
   "monthly_infrastructure": [
-    { "category": "Compute", "item": "Autoscaling Cloud Run Cluster", "estimated_monthly": 180, "notes": "Production container workloads" },
-    { "category": "Database", "item": "Managed Cloud SQL / Postgres", "estimated_monthly": 160, "notes": "Automated backups & replicas" },
-    { "category": "Vector DB", "item": "Managed Vector Database", "estimated_monthly": 120, "notes": "Semantic search index" },
-    { "category": "Monitoring & Security", "item": "Cloud Logging & Secret Manager", "estimated_monthly": 80, "notes": "Audit logging & encryption" }
+    { "category": "Compute", "item": "Amazon ECS on Fargate (Autoscaling)", "estimated_monthly": 180, "notes": "Production container workloads — mirrors the Recommended MVP tier" },
+    { "category": "Database", "item": "Amazon RDS for PostgreSQL (Multi-AZ)", "estimated_monthly": 160, "notes": "Automated backups & replicas" },
+    { "category": "Vector DB", "item": "Amazon OpenSearch Service (Vector Engine)", "estimated_monthly": 120, "notes": "Semantic search index" },
+    { "category": "Monitoring & Security", "item": "Amazon CloudWatch + AWS Secrets Manager", "estimated_monthly": 80, "notes": "Audit logging & encryption" }
   ],
   "total_monthly_infra_est": 540,
   "llm_cost_calculator": {

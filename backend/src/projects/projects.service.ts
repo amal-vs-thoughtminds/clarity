@@ -8,6 +8,7 @@ import { InjectModel } from '@nestjs/sequelize';
 import type { Response } from 'express';
 import { Project } from '../models/project.model';
 import { Membership } from '../models/membership.model';
+import { Organization } from '../models/organization.model';
 import { AgentsService } from '../agents/agents.service';
 import { LlmService } from '../llm/llm.service';
 import { CreditsService, CREDIT_RATES, computeUsageCost } from '../credits/credits.service';
@@ -80,10 +81,23 @@ export class ProjectsService {
     @InjectModel(Project) private readonly projectModel: typeof Project,
     @InjectModel(Membership)
     private readonly membershipModel: typeof Membership,
+    @InjectModel(Organization)
+    private readonly orgModel: typeof Organization,
     private readonly agents: AgentsService,
     private readonly llm: LlmService,
     private readonly credits: CreditsService,
   ) {}
+
+  /** The org's declared cloud/tech preferences, threaded into cost generation so
+   * infrastructure line items name real services for the provider this customer
+   * actually uses instead of generic placeholder naming. */
+  private async getOrgCloudContext(organizationId: string) {
+    const org = await this.orgModel.findByPk(organizationId);
+    return {
+      primaryCloud: org?.primaryCloud || undefined,
+      techStack: org?.techStack || [],
+    };
+  }
 
   private async assertOrgMember(userId: string, organizationId: string) {
     const m = await this.membershipModel.findOne({
@@ -321,10 +335,13 @@ export class ProjectsService {
       throw new BadRequestException('Insufficient AI credit balance');
     }
 
+    const orgContext = await this.getOrgCloudContext(organizationId);
     const orchestrator = this.agents.getOrchestrator();
     const updated = await orchestrator.generateDeliverable(
       this.toDomain(row),
       type,
+      undefined,
+      orgContext,
     );
 
     await this.credits.deduct({
@@ -393,6 +410,7 @@ export class ProjectsService {
     };
 
     const model = this.llm.getModel();
+    const orgContext = await this.getOrgCloudContext(organizationId);
 
     try {
       const orchestrator = this.agents.getOrchestrator();
@@ -433,6 +451,7 @@ export class ProjectsService {
             transaction,
           });
         },
+        orgContext,
       );
 
       await row.update({

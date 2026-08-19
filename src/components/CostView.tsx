@@ -948,6 +948,11 @@ function calculateScenarioStaffingMetrics(
             <h2 className="text-sm font-bold text-[#172235] flex items-center gap-2">
               <Server className="w-4 h-4 text-[#2563EB]" />
               <span>Cloud Infrastructure Itemization ({activeScenario?.name})</span>
+              {costModel.cloud_provider && (
+                <span className="bg-[#EFF6FF] text-[#2563EB] text-[10px] font-bold px-2 py-0.5 rounded border border-[#BFDBFE] uppercase">
+                  {costModel.cloud_provider}
+                </span>
+              )}
             </h2>
             <span className="text-xs font-mono font-semibold text-[#16865C]">
               ${totalMonthlyInfra.toLocaleString()}/mo
