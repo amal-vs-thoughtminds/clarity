@@ -6,6 +6,8 @@ export interface GenerationTaskState {
   label: string;
   status: 'pending' | 'success' | 'failed';
   cost: number;
+  inputTokens: number;
+  outputTokens: number;
 }
 
 interface GenerationProgressPanelProps {
@@ -14,6 +16,10 @@ interface GenerationProgressPanelProps {
 
 export const GenerationProgressPanel: React.FC<GenerationProgressPanelProps> = ({ tasks }) => {
   const totalCost = tasks.reduce((sum, t) => sum + (t.status === 'success' ? t.cost : 0), 0);
+  const totalTokens = tasks.reduce(
+    (sum, t) => sum + (t.status === 'success' ? t.inputTokens + t.outputTokens : 0),
+    0,
+  );
   const firstPendingIndex = tasks.findIndex((t) => t.status === 'pending');
   const allDone = firstPendingIndex === -1;
 
@@ -28,6 +34,7 @@ export const GenerationProgressPanel: React.FC<GenerationProgressPanelProps> = (
       <div className="p-3 space-y-1">
         {tasks.map((t, idx) => {
           const isActive = idx === firstPendingIndex;
+          const tokenTotal = t.inputTokens + t.outputTokens;
           return (
             <div key={t.task} className="flex items-center justify-between gap-2 px-2 py-1.5 rounded-lg text-xs">
               <div className="flex items-center gap-2 min-w-0">
@@ -50,9 +57,10 @@ export const GenerationProgressPanel: React.FC<GenerationProgressPanelProps> = (
                 </span>
               </div>
               {t.status === 'success' && (
-                <span className="font-mono text-[#16865C] font-semibold shrink-0">
-                  -${t.cost.toFixed(4)}
-                </span>
+                <div className="text-right shrink-0">
+                  <div className="font-mono text-[#16865C] font-semibold">-${t.cost.toFixed(4)}</div>
+                  <div className="text-[10px] text-[#94A3B8] font-mono">{tokenTotal.toLocaleString()} tok</div>
+                </div>
               )}
               {t.status === 'failed' && (
                 <span className="text-rose-500 font-semibold shrink-0">Failed</span>
@@ -63,7 +71,10 @@ export const GenerationProgressPanel: React.FC<GenerationProgressPanelProps> = (
       </div>
       <div className="px-4 py-2.5 border-t border-[#E2E8F0] bg-[#F8FAFC] flex items-center justify-between text-xs">
         <span className="text-[#64748B]">Total so far</span>
-        <span className="font-mono font-bold text-[#0F172A]">${totalCost.toFixed(4)}</span>
+        <div className="text-right">
+          <span className="font-mono font-bold text-[#0F172A]">${totalCost.toFixed(4)}</span>
+          <span className="ml-1.5 text-[10px] text-[#94A3B8] font-mono">({totalTokens.toLocaleString()} tok)</span>
+        </div>
       </div>
     </div>
   );

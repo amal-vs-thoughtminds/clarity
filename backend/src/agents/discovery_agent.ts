@@ -26,7 +26,7 @@ export class DiscoveryAgent {
     let updatedRequirement = { ...currentRequirement };
     try {
       const extractionPrompt = `Conversation History:\n${history.map((m) => `${m.role}: ${m.content}`).join('\n')}\nLatest Assistant Response: ${assistantResponse}\n\nUpdate the requirement state based on new facts.`;
-      const extracted = await this.llm.generateStructured<StructuredRequirement>(
+      const { data: extracted } = await this.llm.generateStructured<StructuredRequirement>(
         extractionPrompt,
         DISCOVERY_EXTRACTION_PROMPT,
         { temperature: 0.1 }

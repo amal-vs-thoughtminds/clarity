@@ -9,6 +9,16 @@ export interface LLMGenerateOptions {
   response_schema?: unknown;
 }
 
+export interface LLMUsage {
+  inputTokens: number;
+  outputTokens: number;
+}
+
+export interface LLMResult<T> {
+  data: T;
+  usage: LLMUsage;
+}
+
 export abstract class LLMProvider {
   abstract providerName: string;
 
@@ -21,5 +31,5 @@ export abstract class LLMProvider {
     prompt: string,
     systemPrompt: string,
     options?: LLMGenerateOptions,
-  ): Promise<T>;
+  ): Promise<LLMResult<T>>;
 }

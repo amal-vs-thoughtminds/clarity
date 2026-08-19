@@ -1,4 +1,4 @@
-import { LLMProvider } from '../llm/base';
+import { LLMProvider, LLMResult } from '../llm/base';
 import { ResearchProvider } from '../research/base';
 import { MARKET_SYSTEM_PROMPT } from '../prompts/market';
 import { StructuredRequirement, MarketStudy, CompetitorItem, MatrixRow } from '../common/types/domain';
@@ -9,7 +9,7 @@ export class MarketAgent {
     private research: ResearchProvider
   ) {}
 
-  async generate(req: StructuredRequirement): Promise<MarketStudy> {
+  async generate(req: StructuredRequirement): Promise<LLMResult<MarketStudy>> {
     const industry = req.target_industry || 'Enterprise SaaS & Cloud Systems';
     const problem = req.problem_statement || 'Operational inefficiencies and AI automation';
     const queryTopic = `${industry} ${problem}`;
@@ -42,10 +42,10 @@ Generate the complete MarketStudy JSON object strictly adhering to the schema.`;
         { temperature: 0.2 }
       );
 
-      return this.normalizeMarketStudy(result, req);
+      return { data: this.normalizeMarketStudy(result.data, req), usage: result.usage };
     } catch (err) {
       console.warn('MarketAgent LLM generation failed or returned partial structure, generating tailored synthesis fallback:', err);
-      return this.generateTailoredFallback(req);
+      return { data: this.generateTailoredFallback(req), usage: { inputTokens: 0, outputTokens: 0 } };
     }
   }
 

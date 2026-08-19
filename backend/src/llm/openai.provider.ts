@@ -1,5 +1,5 @@
 import OpenAI from 'openai';
-import { LLMProvider, LLMMessage, LLMGenerateOptions } from './base';
+import { LLMProvider, LLMMessage, LLMGenerateOptions, LLMResult } from './base';
 
 export class OpenAIProvider extends LLMProvider {
   public providerName = 'openai';
@@ -36,7 +36,7 @@ export class OpenAIProvider extends LLMProvider {
     prompt: string,
     systemPrompt: string,
     options?: LLMGenerateOptions,
-  ): Promise<T> {
+  ): Promise<LLMResult<T>> {
     const response = await this.client.chat.completions.create({
       model: options?.model || this.defaultModel,
       temperature: options?.temperature ?? 0.2,
@@ -51,7 +51,13 @@ export class OpenAIProvider extends LLMProvider {
     });
 
     const raw = response.choices[0]?.message?.content || '{}';
-    return this.parseJSON<T>(raw);
+    return {
+      data: this.parseJSON<T>(raw),
+      usage: {
+        inputTokens: response.usage?.prompt_tokens ?? 0,
+        outputTokens: response.usage?.completion_tokens ?? 0,
+      },
+    };
   }
 
   private parseJSON<T>(text: string): T {

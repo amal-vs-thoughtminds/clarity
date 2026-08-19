@@ -242,6 +242,8 @@ export default function App() {
         label: GENERATION_TASK_LABELS[task] || task,
         status: 'pending' as const,
         cost: 0,
+        inputTokens: 0,
+        outputTokens: 0,
       })),
     );
 
@@ -252,7 +254,13 @@ export default function App() {
           prev
             ? prev.map((t) =>
                 t.task === evt.task
-                  ? { ...t, status: evt.success ? 'success' : 'failed', cost: evt.cost }
+                  ? {
+                      ...t,
+                      status: evt.success ? 'success' : 'failed',
+                      cost: evt.cost,
+                      inputTokens: evt.tokens?.inputTokens || 0,
+                      outputTokens: evt.tokens?.outputTokens || 0,
+                    }
                   : t,
               )
             : prev,

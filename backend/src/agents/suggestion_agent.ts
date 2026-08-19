@@ -41,8 +41,8 @@ Generate 5 tailored sample enterprise AI use case requirements for this company.
         suggestions?: string[];
       }>(prompt, SUGGESTION_SYSTEM_PROMPT, { temperature: 0.6 });
 
-      const suggestions = Array.isArray(result?.suggestions)
-        ? result.suggestions.filter(
+      const suggestions = Array.isArray(result.data?.suggestions)
+        ? result.data.suggestions.filter(
             (s): s is string => typeof s === 'string' && s.trim().length > 0,
           )
         : [];

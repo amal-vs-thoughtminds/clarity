@@ -10,15 +10,18 @@ import { Project } from '../models/project.model';
 import { Membership } from '../models/membership.model';
 import { AgentsService } from '../agents/agents.service';
 import { LlmService } from '../llm/llm.service';
-import { CreditsService, CREDIT_RATES } from '../credits/credits.service';
+import { CreditsService, CREDIT_RATES, computeUsageCost } from '../credits/credits.service';
 import { DeliverableTask } from '../agents/orchestrator';
+import { LLMUsage } from '../llm/base';
 import {
   ChatMessage,
   Project as DomainProject,
   StructuredRequirement,
 } from '../common/types/domain';
 
-const TASK_COST: Record<DeliverableTask, number> = {
+// Pre-flight estimate only, used to gate whether a generation run is even worth starting —
+// the real per-task charge is computed from actual token usage once each agent finishes.
+const TASK_COST_ESTIMATE: Record<DeliverableTask, number> = {
   usecase: CREDIT_RATES.USECASE_GEN,
   cost: CREDIT_RATES.COST_MODEL_GEN,
   sales: CREDIT_RATES.SALES_PLAYBOOK_GEN,
@@ -343,10 +346,12 @@ export class ProjectsService {
   }
 
   /**
-   * Same generation as generate(), but streamed over SSE: emits a "task_complete"
-   * event (with that task's own cost/transaction) as each agent finishes, instead of
-   * making the caller wait ~90s for one lump response. Credits are deducted per task
-   * as it completes rather than as a single deduction at the end.
+   * Same generation as generate(), but streamed over SSE: the independent agents
+   * (usecase/cost/sales/market) run concurrently, and a "task_complete" event fires
+   * the instant each one finishes — with its own token usage and real dollar cost —
+   * instead of making the caller wait ~90s for one lump response. Credits are deducted
+   * per task, priced from that task's actual token usage against the model's real
+   * per-token rate, rather than a flat per-artifact-type guess.
    */
   async generateStream(
     userId: string,
@@ -357,10 +362,11 @@ export class ProjectsService {
   ) {
     await this.assertOrgMember(userId, organizationId);
 
-    const totalCost =
+    // Estimate only, to gate whether this run is worth starting before we know real usage.
+    const estimatedCost =
       type === 'all'
         ? CREDIT_RATES.FULL_BLUEPRINT_GEN
-        : TASK_COST[type as DeliverableTask] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN;
+        : TASK_COST_ESTIMATE[type as DeliverableTask] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN;
 
     const row = await this.projectModel.findOne({
       where: { id, organizationId },
@@ -371,7 +377,7 @@ export class ProjectsService {
       return;
     }
 
-    if (!(await this.credits.hasEnough(userId, totalCost))) {
+    if (!(await this.credits.hasEnough(userId, estimatedCost))) {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ message: 'Insufficient AI credit balance' }));
       return;
@@ -386,29 +392,44 @@ export class ProjectsService {
       res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
     };
 
+    const model = this.llm.getModel();
+
     try {
       const orchestrator = this.agents.getOrchestrator();
       const updated = await orchestrator.generateDeliverable(
         this.toDomain(row),
         type,
-        async (task, success) => {
-          const amount = TASK_COST[task];
+        async (task, success, usage: LLMUsage) => {
+          const amount = success ? computeUsageCost(model, usage) : 0;
           let transaction = null;
-          if (success) {
-            transaction = await this.credits.deduct({
-              userId,
-              amount,
-              actionType: TASK_ACTION_TYPE[task],
-              projectId: id,
-              details: `Generate deliverable: ${TASK_LABEL[task]}`,
-              modelUsed: this.llm.getModel(),
-            });
+          let taskSucceeded = success;
+
+          if (success && amount > 0) {
+            try {
+              transaction = await this.credits.deduct({
+                userId,
+                amount,
+                actionType: TASK_ACTION_TYPE[task],
+                projectId: id,
+                details: `Generate deliverable: ${TASK_LABEL[task]} (${usage.inputTokens + usage.outputTokens} tokens)`,
+                modelUsed: model,
+                inputTokens: usage.inputTokens,
+                outputTokens: usage.outputTokens,
+              });
+            } catch (err) {
+              // Don't let a mid-stream billing failure discard already-completed sibling
+              // tasks — report this one task as failed and keep the run going.
+              taskSucceeded = false;
+              console.error(`Credit deduction failed for task ${task}:`, err);
+            }
           }
+
           send('task_complete', {
             task,
             label: TASK_LABEL[task],
-            success,
-            cost: success ? amount : 0,
+            success: taskSucceeded,
+            tokens: usage,
+            cost: transaction ? amount : 0,
             transaction,
           });
         },

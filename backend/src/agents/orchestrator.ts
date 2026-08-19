@@ -1,4 +1,4 @@
-import { LLMProvider } from '../llm/base';
+import { LLMProvider, LLMUsage } from '../llm/base';
 import { ResearchProvider } from '../research/base';
 import { DiscoveryAgent } from './discovery_agent';
 import { UseCaseAgent } from './usecase_agent';
@@ -12,7 +12,10 @@ export type DeliverableTask = 'usecase' | 'cost' | 'sales' | 'market' | 'report'
 export type TaskCompleteHandler = (
   task: DeliverableTask,
   success: boolean,
+  usage: LLMUsage,
 ) => void | Promise<void>;
+
+const ZERO_USAGE: LLMUsage = { inputTokens: 0, outputTokens: 0 };
 
 export class Orchestrator {
   private discoveryAgent: DiscoveryAgent;
@@ -44,75 +47,109 @@ export class Orchestrator {
     const req = project.requirement_state;
     let succeeded = 0;
 
+    // usecase/cost/sales/market are independent of each other — run them concurrently.
+    // Each still reports through onTaskComplete the instant IT finishes, not when the
+    // whole batch does; Promise.all below is only a barrier before the report step,
+    // which needs all four of their outputs as context.
+    const parallelRuns: Promise<void>[] = [];
+
     if (type === 'usecase' || type === 'all') {
-      let success = false;
-      try {
-        const doc = await this.useCaseAgent.generate(req);
-        updatedProject.artifacts.use_case = doc;
-        succeeded++;
-        success = true;
-      } catch (err) {
-        console.error('Failed to generate UseCase document:', err);
-      }
-      await onTaskComplete?.('usecase', success);
+      parallelRuns.push(
+        (async () => {
+          let success = false;
+          let usage = ZERO_USAGE;
+          try {
+            const result = await this.useCaseAgent.generate(req);
+            updatedProject.artifacts.use_case = result.data;
+            usage = result.usage;
+            succeeded++;
+            success = true;
+          } catch (err) {
+            console.error('Failed to generate UseCase document:', err);
+          }
+          await onTaskComplete?.('usecase', success, usage);
+        })(),
+      );
     }
 
     if (type === 'cost' || type === 'all') {
-      let success = false;
-      try {
-        const cost = await this.costAgent.generate(req);
-        updatedProject.artifacts.cost_model = cost;
-        succeeded++;
-        success = true;
-      } catch (err) {
-        console.error('Failed to generate Cost model:', err);
-      }
-      await onTaskComplete?.('cost', success);
+      parallelRuns.push(
+        (async () => {
+          let success = false;
+          let usage = ZERO_USAGE;
+          try {
+            const result = await this.costAgent.generate(req);
+            updatedProject.artifacts.cost_model = result.data;
+            usage = result.usage;
+            succeeded++;
+            success = true;
+          } catch (err) {
+            console.error('Failed to generate Cost model:', err);
+          }
+          await onTaskComplete?.('cost', success, usage);
+        })(),
+      );
     }
 
     if (type === 'sales' || type === 'all') {
-      let success = false;
-      try {
-        const sales = await this.salesAgent.generate(req);
-        updatedProject.artifacts.sales_playbook = sales;
-        succeeded++;
-        success = true;
-      } catch (err) {
-        console.error('Failed to generate Sales playbook:', err);
-      }
-      await onTaskComplete?.('sales', success);
+      parallelRuns.push(
+        (async () => {
+          let success = false;
+          let usage = ZERO_USAGE;
+          try {
+            const result = await this.salesAgent.generate(req);
+            updatedProject.artifacts.sales_playbook = result.data;
+            usage = result.usage;
+            succeeded++;
+            success = true;
+          } catch (err) {
+            console.error('Failed to generate Sales playbook:', err);
+          }
+          await onTaskComplete?.('sales', success, usage);
+        })(),
+      );
     }
 
     if (type === 'market' || type === 'all') {
-      let success = false;
-      try {
-        const market = await this.marketAgent.generate(req);
-        updatedProject.artifacts.market_study = market;
-        succeeded++;
-        success = true;
-      } catch (err) {
-        console.error('Failed to generate Market study:', err);
-      }
-      await onTaskComplete?.('market', success);
+      parallelRuns.push(
+        (async () => {
+          let success = false;
+          let usage = ZERO_USAGE;
+          try {
+            const result = await this.marketAgent.generate(req);
+            updatedProject.artifacts.market_study = result.data;
+            usage = result.usage;
+            succeeded++;
+            success = true;
+          } catch (err) {
+            console.error('Failed to generate Market study:', err);
+          }
+          await onTaskComplete?.('market', success, usage);
+        })(),
+      );
     }
+
+    await Promise.all(parallelRuns);
 
     if (type === 'report' || type === 'all') {
       let success = false;
+      let usage = ZERO_USAGE;
       try {
-        const { scorecard, execSummary } = await this.synthesisAgent.generate(req, {
+        const result = await this.synthesisAgent.generate(req, {
           useCase: updatedProject.artifacts.use_case,
           costModel: updatedProject.artifacts.cost_model,
           salesPlaybook: updatedProject.artifacts.sales_playbook,
           marketStudy: updatedProject.artifacts.market_study,
         });
-        updatedProject.artifacts.opportunity_scorecard = scorecard;
-        updatedProject.artifacts.executive_summary = execSummary;
+        updatedProject.artifacts.opportunity_scorecard = result.data.scorecard;
+        updatedProject.artifacts.executive_summary = result.data.execSummary;
+        usage = result.usage;
         succeeded++;
         success = true;
       } catch (err) {
         console.error('Failed to generate Synthesis report:', err);
       }
-      await onTaskComplete?.('report', success);
+      await onTaskComplete?.('report', success, usage);
     }
 
     updatedProject.status = succeeded > 0 ? 'completed' : 'failed';

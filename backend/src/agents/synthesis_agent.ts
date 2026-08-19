@@ -1,4 +1,4 @@
-import { LLMProvider } from '../llm/base';
+import { LLMProvider, LLMResult } from '../llm/base';
 import { SYNTHESIS_SYSTEM_PROMPT } from '../prompts/synthesis';
 import { StructuredRequirement, OpportunityScorecard, ExecutiveSoWhatSummary, UseCaseDocument, CostModel, SalesPlaybook, MarketStudy } from '../common/types/domain';
 
@@ -13,7 +13,7 @@ export class SynthesisAgent {
       salesPlaybook?: SalesPlaybook;
       marketStudy?: MarketStudy;
     }
-  ): Promise<{ scorecard: OpportunityScorecard; execSummary: ExecutiveSoWhatSummary }> {
+  ): Promise<LLMResult<{ scorecard: OpportunityScorecard; execSummary: ExecutiveSoWhatSummary }>> {
     const rawScenarios = artifacts.costModel?.scenarios;
     const scenariosList = Array.isArray(rawScenarios)
       ? rawScenarios

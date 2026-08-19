@@ -39,11 +39,12 @@ export class OnboardingAgent {
     let extracted: any = {};
     try {
       const extractionPrompt = `Conversation History:\n${history.map((m) => `${m.role}: ${m.content}`).join('\n')}\nLatest Assistant Response: ${assistantResponse}\n\nCurrent Organization Draft: ${JSON.stringify(currentProfile)}\n\nExtract and return the structured organization profile updates and 3-4 clickable suggestion chips.`;
-      extracted = await this.llm.generateStructured<any>(
+      const result = await this.llm.generateStructured<any>(
         extractionPrompt,
         ONBOARDING_EXTRACTION_PROMPT,
         { temperature: 0.1 }
       );
+      extracted = result.data;
     } catch (err) {
       console.warn('Onboarding extraction fallback:', (err as Error).message);
       extracted = this.fallbackExtraction(history, currentProfile);

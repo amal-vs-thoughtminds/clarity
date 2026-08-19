@@ -1,11 +1,11 @@
-import { LLMProvider } from '../llm/base';
+import { LLMProvider, LLMResult } from '../llm/base';
 import { SALES_SYSTEM_PROMPT } from '../prompts/sales';
 import { StructuredRequirement, SalesPlaybook } from '../common/types/domain';
 
 export class SalesAgent {
   constructor(private llm: LLMProvider) {}
 
-  async generate(req: StructuredRequirement): Promise<SalesPlaybook> {
+  async generate(req: StructuredRequirement): Promise<LLMResult<SalesPlaybook>> {
     const prompt = `Requirement State:
 ${JSON.stringify(req, null, 2)}
 
@@ -24,10 +24,10 @@ Generate the complete SalesPlaybook JSON object strictly adhering to the schema.
         { temperature: 0.2 }
       );
 
-      return this.normalizeSalesPlaybook(result, req);
+      return { data: this.normalizeSalesPlaybook(result.data, req), usage: result.usage };
     } catch (err) {
       console.warn('SalesAgent LLM generation failed or returned partial structure, generating tailored synthesis fallback:', err);
-      return this.generateTailoredFallback(req);
+      return { data: this.generateTailoredFallback(req), usage: { inputTokens: 0, outputTokens: 0 } };
     }
   }
 

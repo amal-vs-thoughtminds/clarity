@@ -63,7 +63,7 @@ export class OrganizationsService {
     const searchHits = await web.search(query);
 
     const provider = this.llm.getProvider();
-    const extracted = await provider.generateStructured<{
+    const { data: extracted } = await provider.generateStructured<{
       name?: string;
       domain?: string;
       industry?: string;

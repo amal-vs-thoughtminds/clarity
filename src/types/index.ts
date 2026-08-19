@@ -421,6 +421,7 @@ export interface GenerationTaskEvent {
   label: string;
   success: boolean;
   cost: number;
+  tokens: { inputTokens: number; outputTokens: number };
   transaction: CreditTransaction | null;
 }
 

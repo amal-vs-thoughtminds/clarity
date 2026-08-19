@@ -18,6 +18,24 @@ export const CREDIT_RATES = {
   REQUIREMENT_UPDATE: 0.005,
 };
 
+/** Real per-1M-token list pricing, used to bill deliverable generation by actual usage
+ * instead of the flat estimates in CREDIT_RATES above. */
+export const MODEL_PRICING: Record<string, { inputPerM: number; outputPerM: number }> = {
+  'gpt-4o-mini': { inputPerM: 0.15, outputPerM: 0.6 },
+  'gpt-4o': { inputPerM: 2.5, outputPerM: 10.0 },
+};
+
+export function computeUsageCost(
+  model: string,
+  usage: { inputTokens: number; outputTokens: number },
+): number {
+  const rate = MODEL_PRICING[model] || MODEL_PRICING['gpt-4o-mini'];
+  const cost =
+    (usage.inputTokens / 1_000_000) * rate.inputPerM +
+    (usage.outputTokens / 1_000_000) * rate.outputPerM;
+  return Number(cost.toFixed(6));
+}
+
 @Injectable()
 export class CreditsService {
   constructor(
@@ -94,6 +112,8 @@ export class CreditsService {
     projectTitle?: string;
     details: string;
     modelUsed?: string;
+    inputTokens?: number;
+    outputTokens?: number;
   }) {
     await this.ensureAccount(params.userId);
     const sequelize = this.accountModel.sequelize!;
@@ -135,6 +155,8 @@ export class CreditsService {
           amountDeducted: params.amount,
           balanceAfter: newBalance,
           modelUsed: params.modelUsed || null,
+          inputTokens: params.inputTokens ?? null,
+          outputTokens: params.outputTokens ?? null,
           details: params.details,
         },
         { transaction: t },
@@ -150,6 +172,8 @@ export class CreditsService {
       amount_deducted: Number(tx.amountDeducted),
       balance_after: Number(tx.balanceAfter),
       model_used: tx.modelUsed,
+      input_tokens: tx.inputTokens,
+      output_tokens: tx.outputTokens,
       details: tx.details,
     };
   }
