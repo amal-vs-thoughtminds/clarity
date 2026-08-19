@@ -4,6 +4,15 @@ React (Vite) frontend + NestJS backend (Sequelize / PostgreSQL). Multi-tenant or
 
 The frontend talks **directly** to the Nest API (`VITE_API_URL`). There is no Express `server.ts` / `src/server` layer.
 
+## Project structure
+
+```
+frontend/   React + Vite app (its own package.json, Dockerfile, nginx.conf)
+backend/    NestJS API (its own package.json, Dockerfile, migrations)
+```
+
+The root `package.json` is just a thin orchestrator that delegates into each folder (`npm --prefix frontend ...` / `npm --prefix backend ...`) — it has no dependencies of its own. `docker-compose.yml` also stays at the root since it builds both services together.
+
 ## Prerequisites
 
 - Node.js 20+
@@ -20,9 +29,9 @@ docker compose up --build
 
 | Service | URL |
 |---------|-----|
-| Frontend (nginx) | http://localhost:3000 |
+| Frontend (nginx) | http://localhost:3002 |
 | Backend API | http://localhost:3001/api |
-| Postgres | localhost:5432 |
+| Postgres | localhost:5433 |
 
 ```bash
 docker compose down
@@ -45,12 +54,12 @@ npm run dev:api
 3. Frontend (separate terminal):
 
 ```bash
-cp .env.example .env   # includes VITE_API_URL=http://localhost:3001
-npm install
+cp frontend/.env.example frontend/.env   # includes VITE_API_URL=http://localhost:3001
+npm --prefix frontend install
 npm run dev
 ```
 
-App: http://localhost:3000 → API: http://localhost:3001/api
+App: http://localhost:3002 → API: http://localhost:3001/api
 
 ## Multi-tenant behavior
 
