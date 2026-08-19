@@ -12,6 +12,7 @@ import { User } from '../models/user.model';
 import { ResearchService } from '../research/research.service';
 import { LlmService } from '../llm/llm.service';
 import { AuthService } from '../auth/auth.service';
+import { SuggestionAgent } from '../agents/suggestion_agent';
 import {
   AddMemberDto,
   CreateOrganizationDto,
@@ -221,6 +222,14 @@ Do not invent fake enterprise brands. Prefer null/omitted over fabricated facts.
     const org = await this.orgModel.findByPk(orgId);
     if (!org) throw new NotFoundException('Organization not found');
     return this.authService.toPublicOrg(org);
+  }
+
+  async getSuggestions(userId: string, orgId: string) {
+    const membership = await this.requireMembership(userId, orgId);
+    const profile = this.authService.toPublicOrg(membership.organization);
+    const agent = new SuggestionAgent(this.llm.getProvider());
+    const suggestions = await agent.generateForOrganization(profile);
+    return { suggestions };
   }
 
   async update(userId: string, orgId: string, dto: UpdateOrganizationDto) {

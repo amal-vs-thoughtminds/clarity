@@ -34,6 +34,7 @@ export default function App() {
   const [authModalMode, setAuthModalMode] = useState<'signup' | 'signin'>('signup');
   const [pendingRequirement, setPendingRequirement] = useState<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState<boolean>(true);
+  const [suggestedRequirements, setSuggestedRequirements] = useState<string[]>([]);
 
   // Initialize Auth & App Data
   useEffect(() => {
@@ -43,7 +44,7 @@ export default function App() {
         setCurrentUser(user);
         if (user?.onboarding_completed && user.organization?.id) {
           await creditService.refresh().catch(() => null);
-          await loadInitialData();
+          await loadInitialData(user.organization.id);
         }
       } finally {
         setIsBootstrapping(false);
@@ -51,19 +52,21 @@ export default function App() {
     })();
   }, []);
 
-  const loadInitialData = async () => {
+  const loadInitialData = async (organizationId?: string) => {
     try {
       setIsLoading(true);
-      const [projectsData, configData] = await Promise.all([
+      const [projectsData, configData, suggestions] = await Promise.all([
         api.getProjects(),
         api.getConfig().catch(() => ({
           llm_provider: 'openai',
           has_gemini_key: false,
           model: 'gpt-4o-mini',
         })),
+        organizationId ? api.getSuggestions(organizationId).catch(() => []) : Promise.resolve([]),
       ]);
       setProjects(projectsData);
       setConfig(configData);
+      setSuggestedRequirements(suggestions);
 
       if (projectsData.length > 0) {
         setCurrentProject(projectsData[0]);
@@ -76,12 +79,6 @@ export default function App() {
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const handleOnboardingComplete = async (user: UserAccount) => {
-    setCurrentUser(user);
-    await creditService.refresh().catch(() => null);
-    await loadInitialData();
   };
 
   const handleLogout = () => {
@@ -125,7 +122,7 @@ export default function App() {
     setCurrentUser(user);
     setIsAuthModalOpen(false);
     await creditService.refresh().catch(() => null);
-    await loadInitialData();
+    await loadInitialData(user.organization?.id);
     if (pendingRequirement) {
       const requirement = pendingRequirement;
       setPendingRequirement(null);
@@ -368,7 +365,11 @@ export default function App() {
           </div>
         )}
 
-        <LandingView onStartDiscovery={handleStartDiscovery} isLoading={isLoading} />
+        <LandingView
+          onStartDiscovery={handleStartDiscovery}
+          isLoading={isLoading}
+          suggestions={suggestedRequirements}
+        />
 
         {isAuthModalOpen && (
           <OnboardingView
@@ -430,7 +431,11 @@ export default function App() {
           )}
 
           {activeTab === 'landing' && (
-            <LandingView onStartDiscovery={handleStartDiscovery} isLoading={isLoading} />
+            <LandingView
+              onStartDiscovery={handleStartDiscovery}
+              isLoading={isLoading}
+              suggestions={suggestedRequirements}
+            />
           )}
 
           {activeTab === 'dashboard' && (

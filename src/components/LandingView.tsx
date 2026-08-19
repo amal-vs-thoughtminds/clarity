@@ -4,20 +4,25 @@ import { Sparkles, ArrowRight, ShieldCheck, Cpu, DollarSign, Target, BarChart, C
 interface LandingViewProps {
   onStartDiscovery: (requirement: string) => void;
   isLoading: boolean;
+  /** Company-tailored sample requirements fetched from the backend; falls back to generic samples when absent. */
+  suggestions?: string[];
 }
+
+const DEFAULT_SAMPLE_IDEAS = [
+  'Build an AI assistant that helps our sales team prepare for customer meetings.',
+  'I want an AI solution that automatically reviews customer support tickets and identifies customers likely to churn.',
+  'Automate invoice extraction, three-way matching, and anomaly detection for enterprise accounts payable.',
+  'Create an AI-powered regulatory compliance review tool for medical device submission documents.',
+];
 
 export const LandingView: React.FC<LandingViewProps> = ({
   onStartDiscovery,
   isLoading,
+  suggestions,
 }) => {
   const [requirement, setRequirement] = useState('');
 
-  const sampleIdeas = [
-    'Build an AI assistant that helps our sales team prepare for customer meetings.',
-    'I want an AI solution that automatically reviews customer support tickets and identifies customers likely to churn.',
-    'Automate invoice extraction, three-way matching, and anomaly detection for enterprise accounts payable.',
-    'Create an AI-powered regulatory compliance review tool for medical device submission documents.',
-  ];
+  const sampleIdeas = suggestions && suggestions.length > 0 ? suggestions : DEFAULT_SAMPLE_IDEAS;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();

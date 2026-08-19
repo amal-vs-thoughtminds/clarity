@@ -100,6 +100,11 @@ export const api = {
     });
   },
 
+  async getSuggestions(organizationId: string): Promise<string[]> {
+    const result = await apiFetch(`/api/organizations/${organizationId}/suggestions`);
+    return Array.isArray(result?.suggestions) ? result.suggestions : [];
+  },
+
   async duplicateProject(id: string): Promise<Project> {
     return apiFetch(`/api/projects/${id}/duplicate`, {
       method: 'POST',

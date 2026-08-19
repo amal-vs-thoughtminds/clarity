@@ -43,6 +43,11 @@ export class OrganizationsController {
     return this.orgs.getOne(user.userId, id);
   }
 
+  @Get(':id/suggestions')
+  getSuggestions(@CurrentUser() user: AuthUser, @Param('id') id: string) {
+    return this.orgs.getSuggestions(user.userId, id);
+  }
+
   @Patch(':id')
   update(
     @CurrentUser() user: AuthUser,
