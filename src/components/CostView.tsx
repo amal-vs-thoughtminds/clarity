@@ -243,14 +243,15 @@ function calculateScenarioStaffingMetrics(
 
   // Model Pricing Rates per 1M tokens
   const pricingRates: Record<string, { name: string; inputPerM: number; outputPerM: number; provider: string }> = {
-    'gemini-flash': { name: 'Google Gemini 3.7 / 1.5 Flash', inputPerM: 0.075, outputPerM: 0.30, provider: 'Google Cloud Vertex' },
+    'gpt-4o-mini': { name: 'OpenAI GPT-4o mini', inputPerM: 0.15, outputPerM: 0.60, provider: 'OpenAI' },
+    'gemini-flash': { name: 'Google Gemini 1.5 Flash', inputPerM: 0.075, outputPerM: 0.30, provider: 'Google Cloud Vertex' },
     'gemini-pro': { name: 'Google Gemini 1.5 Pro', inputPerM: 1.25, outputPerM: 5.00, provider: 'Google Cloud Vertex' },
     'gpt4o': { name: 'OpenAI GPT-4o Enterprise', inputPerM: 2.50, outputPerM: 10.00, provider: 'Azure / OpenAI' },
     'claude-sonnet': { name: 'Anthropic Claude 3.5 Sonnet', inputPerM: 3.00, outputPerM: 15.00, provider: 'AWS Bedrock / Anthropic' },
   };
 
   // Interactive LLM Cost Simulator state
-  const [selectedModel, setSelectedModel] = useState<string>('gemini-flash');
+  const [selectedModel, setSelectedModel] = useState<string>('gpt-4o-mini');
   const [callsPerDay, setCallsPerDay] = useState<number>(2000);
   const [avgInputTokens, setAvgInputTokens] = useState<number>(2500);
   const [avgOutputTokens, setAvgOutputTokens] = useState<number>(750);
@@ -258,14 +259,14 @@ function calculateScenarioStaffingMetrics(
 
   // Helper to derive default simulator values for a specific scenario based on the use case
   const getScenarioDefaults = (scenario: CostScenario | undefined, index: number) => {
-    if (!scenario) return { callsPerDay: 1500, avgInputTokens: 2500, avgOutputTokens: 750, model: 'gemini-flash' };
+    if (!scenario) return { callsPerDay: 1500, avgInputTokens: 2500, avgOutputTokens: 750, model: 'gpt-4o-mini' };
 
     if (scenario.llm_simulator_defaults) {
       return {
         callsPerDay: scenario.llm_simulator_defaults.calls_per_day || 1500,
         avgInputTokens: scenario.llm_simulator_defaults.avg_input_tokens || 2500,
         avgOutputTokens: scenario.llm_simulator_defaults.avg_output_tokens || 750,
-        model: scenario.llm_simulator_defaults.recommended_model || 'gemini-flash'
+        model: scenario.llm_simulator_defaults.recommended_model || 'gpt-4o-mini'
       };
     }
 
@@ -281,14 +282,14 @@ function calculateScenarioStaffingMetrics(
         callsPerDay: Math.max(200, Math.round(baseUsers * 3)),
         avgInputTokens: Math.max(800, Math.round(baseInput * 0.65)),
         avgOutputTokens: Math.max(300, Math.round(baseOutput * 0.65)),
-        model: 'gemini-flash'
+        model: 'gpt-4o-mini'
       };
     } else if (sName.includes('enterprise') || index === 2) {
       return {
         callsPerDay: Math.max(5000, Math.round(baseUsers * 40)),
         avgInputTokens: Math.round(baseInput * 1.5),
         avgOutputTokens: Math.round(baseOutput * 1.3),
-        model: 'gemini-flash'
+        model: 'gpt-4o-mini'
       };
     } else {
       // Recommended MVP
@@ -296,7 +297,7 @@ function calculateScenarioStaffingMetrics(
         callsPerDay: Math.max(1000, Math.round(baseUsers * baseReqPerUser)),
         avgInputTokens: baseInput,
         avgOutputTokens: baseOutput,
-        model: 'gemini-flash'
+        model: 'gpt-4o-mini'
       };
     }
   };
@@ -379,7 +380,7 @@ function calculateScenarioStaffingMetrics(
   }
 
   // Token math calculations
-  const currentRate = pricingRates[selectedModel] || pricingRates['gemini-flash'];
+  const currentRate = pricingRates[selectedModel] || pricingRates['gpt-4o-mini'];
   const dailyInputTokens = callsPerDay * avgInputTokens;
   const dailyOutputTokens = callsPerDay * avgOutputTokens;
   const dailyInputM = dailyInputTokens / 1000000;
@@ -1025,7 +1026,8 @@ function calculateScenarioStaffingMetrics(
                 }}
                 className="bg-[#F7F8FA] border border-[#E4E7EC] rounded px-2.5 py-1.5 font-medium text-[#172235] text-xs focus:outline-none focus:border-[#2563EB] cursor-pointer"
               >
-                <option value="gemini-flash">Google Gemini 3.7 / 1.5 Flash (Recommended)</option>
+                <option value="gpt-4o-mini">OpenAI GPT-4o mini (Recommended)</option>
+                <option value="gemini-flash">Google Gemini 1.5 Flash</option>
                 <option value="gemini-pro">Google Gemini 1.5 Pro</option>
                 <option value="gpt4o">OpenAI GPT-4o Enterprise</option>
                 <option value="claude-sonnet">Anthropic Claude 3.5 Sonnet</option>

@@ -16,7 +16,7 @@ CRITICAL ESTIMATION RULES:
    - "scope_summary": 1-2 sentence description of what is included in this tier
    - "workstream_breakdown": Array of specific engineering workstreams for this scenario (e.g., UX, Frontend, Backend & Integrations, AI Engineering, QA, DevOps) with person_days, blended_rate, and cost.
    - "monthly_infrastructure": Array of cloud infrastructure items for this specific tier
-   - "llm_simulator_defaults": Specific simulator values appropriate for this tier ({ "calls_per_day": number, "avg_input_tokens": number, "avg_output_tokens": number, "recommended_model": "gemini-flash" | "gemini-pro" | "gpt4o" })
+   - "llm_simulator_defaults": Specific simulator values appropriate for this tier ({ "calls_per_day": number, "avg_input_tokens": number, "avg_output_tokens": number, "recommended_model": "gpt-4o-mini" | "gemini-flash" | "gemini-pro" | "gpt4o" | "claude-sonnet" })
 4. Itemize overall monthly cloud infrastructure costs and overall LLM cost assumptions.
 5. All calculations must realistically reflect the specific domain and use case.
 
@@ -45,7 +45,7 @@ Required JSON Structure:
         "calls_per_day": 500,
         "avg_input_tokens": 1500,
         "avg_output_tokens": 400,
-        "recommended_model": "gemini-flash"
+        "recommended_model": "gpt-4o-mini"
       }
     },
     {
@@ -71,7 +71,7 @@ Required JSON Structure:
         "calls_per_day": 2500,
         "avg_input_tokens": 3000,
         "avg_output_tokens": 800,
-        "recommended_model": "gemini-flash"
+        "recommended_model": "gpt4o"
       }
     },
     {
@@ -99,7 +99,7 @@ Required JSON Structure:
         "calls_per_day": 15000,
         "avg_input_tokens": 5000,
         "avg_output_tokens": 1200,
-        "recommended_model": "gemini-flash"
+        "recommended_model": "claude-sonnet"
       }
     }
   ],
@@ -116,12 +116,12 @@ Required JSON Structure:
     "requests_per_user_per_day": 15,
     "avg_input_tokens": 3000,
     "avg_output_tokens": 800,
-    "input_cost_per_1m": 0.075,
-    "output_cost_per_1m": 0.30,
-    "provider_name": "Google Cloud",
-    "model_name": "gemini-3.7-flash"
+    "input_cost_per_1m": 0.15,
+    "output_cost_per_1m": 0.60,
+    "provider_name": "OpenAI",
+    "model_name": "gpt-4o-mini"
   },
-  "estimated_monthly_llm": 31,
+  "estimated_monthly_llm": 63,
   "cost_assumptions": [
     "Engineering blended day rates reflect industry standard market rates",
     "Assumes modern cloud serverless architecture with auto-scaling",
