@@ -19,6 +19,13 @@ CRITICAL ESTIMATION RULES:
    - "llm_simulator_defaults": Specific simulator values appropriate for this tier ({ "calls_per_day": number, "avg_input_tokens": number, "avg_output_tokens": number, "recommended_model": "gpt-4o-mini" | "gemini-flash" | "gemini-pro" | "gpt4o" | "claude-sonnet" })
 4. Itemize overall monthly cloud infrastructure costs and overall LLM cost assumptions.
 5. All calculations must realistically reflect the specific domain and use case.
+6. CRITICAL: the numbers in the "Required JSON Structure" example below (48000 / 95000 / 195000, and the
+   workstream/infra line items that sum to them) are an ARBITRARY worked example showing the required
+   SHAPE and internal math only — they are not typical, safe, or default values. Recompute every
+   person_days, blended_rate, and estimated_total from this specific requirement's actual complexity,
+   integration count, and data volume. Two structurally different use cases landing on the same
+   estimated_total (especially exactly 48000, 95000, or 195000) is a sign you copied the example instead
+   of calculating — recheck your work if that happens.
 
 Required JSON Structure:
 {

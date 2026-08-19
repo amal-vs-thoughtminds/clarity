@@ -31,24 +31,43 @@ export class SynthesisAgent {
       null,
       2
     )}\n\nGenerate the OpportunityScorecard and ExecutiveSoWhatSummary JSON.
-Format required:
+
+CRITICAL: score every dimension yourself from the specific requirement, cost, and timeline data above.
+The numbers in the schema below are placeholders showing SHAPE ONLY, not a template to reuse — copying
+them verbatim (especially overall_score/opportunity_score) is a scoring error. Two different use cases
+should essentially never land on the same overall_score; if your first instinct is 78, recheck against
+the actual data_and_integrations readiness, urgency, and feasibility of THIS requirement instead. Score
+all 8 dimensions listed in the system prompt (not just one). Base "estimated_mvp_cost_range" on the real
+recommendedCost value provided above (e.g. ±15%), not on the illustrative range shown below.
+
+Format required — the numbers below (score of 64, cost range) are an ARBITRARY worked example only,
+purely to show that overall_score must equal the sum of the 8 dimension scores and that the cost range
+must derive from recommendedCost above. Recompute every number from THIS requirement; do not output 64,
+78, or "$90K-$140K" unless your own analysis genuinely lands there:
 {
   "scorecard": {
-    "overall_score": 78,
-    "classification": "Promising Opportunity",
+    "overall_score": 64,
+    "classification": "Needs Refinement",
     "dimension_scores": [
-      { "dimension": "Business Value", "score": 18, "max_score": 20, "explanation": "..." }
+      { "dimension": "Business Value", "score": 14, "max_score": 20, "explanation": "..." },
+      { "dimension": "Urgency", "score": 9, "max_score": 15, "explanation": "..." },
+      { "dimension": "Feasibility", "score": 11, "max_score": 15, "explanation": "..." },
+      { "dimension": "Data Readiness", "score": 8, "max_score": 15, "explanation": "..." },
+      { "dimension": "Time to Value", "score": 6, "max_score": 10, "explanation": "..." },
+      { "dimension": "Differentiation", "score": 7, "max_score": 10, "explanation": "..." },
+      { "dimension": "Market Opportunity", "score": 6, "max_score": 10, "explanation": "..." },
+      { "dimension": "Sales Readiness", "score": 3, "max_score": 5, "explanation": "..." }
     ],
-    "recommendation": "PROCEED WITH CHANGES",
+    "recommendation": "VALIDATE FIRST",
     "recommendation_rationale": "...",
     "next_steps": ["..."],
     "top_3_risks": ["..."],
     "top_3_validations": ["..."]
   },
   "execSummary": {
-    "opportunity_score": 78,
-    "recommendation": "PROCEED WITH CHANGES",
-    "estimated_mvp_cost_range": "$90K-$140K",
+    "opportunity_score": 64,
+    "recommendation": "VALIDATE FIRST",
+    "estimated_mvp_cost_range": "must be computed from the real recommendedCost value above, e.g. that value ±15%",
     "estimated_timeline": "10-14 weeks",
     "primary_buyer": "VP Customer Success",
     "biggest_value_driver": "Reduced customer churn",
