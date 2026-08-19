@@ -112,27 +112,8 @@ export const api = {
     });
   },
 
-  async generateDeliverables(
-    id: string,
-    type:
-      | 'usecase'
-      | 'cost'
-      | 'sales'
-      | 'market'
-      | 'scorecard'
-      | 'report'
-      | 'all' = 'all',
-  ): Promise<Project> {
-    // Backend only recognizes 'report' for the synthesis/scorecard step.
-    const backendType = type === 'scorecard' ? 'report' : type;
-    return apiFetch(`/api/projects/${id}/generate`, {
-      method: 'POST',
-      body: JSON.stringify({ type: backendType }),
-    });
-  },
-
   /**
-   * Same as generateDeliverables, but streamed: onTaskComplete fires live as each
+   * Generates deliverables, streamed: onTaskComplete fires live as each
    * deliverable finishes (with its own cost), instead of waiting ~90s for one response.
    */
   async generateDeliverablesStream(

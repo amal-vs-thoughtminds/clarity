@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import {
-  Sparkles,
   ChevronDown,
   Settings,
   Plus,
@@ -17,7 +16,6 @@ import { CreditBadge } from './CreditBadge.js';
 interface HeaderProps {
   currentProject: Project | null;
   activeTab: string;
-  onLoadSeedDemo: () => void;
   onNewProject: () => void;
   onOpenSettings: () => void;
   onOpenCreditModal: () => void;
@@ -30,7 +28,6 @@ interface HeaderProps {
 export const Header: React.FC<HeaderProps> = ({
   currentProject,
   activeTab,
-  onLoadSeedDemo,
   onNewProject,
   onOpenSettings,
   onOpenCreditModal,
@@ -97,16 +94,6 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* AI Credit Wallet Badge */}
           <CreditBadge onClick={onOpenCreditModal} />
-
-          {/* Seed Demo Trigger */}
-          <button
-            onClick={onLoadSeedDemo}
-            className="hidden md:flex items-center gap-1.5 bg-blue-50 hover:bg-blue-100/80 text-blue-600 border border-blue-200 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-all cursor-pointer"
-            title="Load ready-made demo solution for Churn Early Warning Assistant"
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Load Demo</span>
-          </button>
 
           {/* New Project CTA */}
           <button

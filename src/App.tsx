@@ -329,23 +329,6 @@ export default function App() {
     }
   };
 
-  const handleLoadSeedDemo = async () => {
-    try {
-      setIsLoading(true);
-      const demoProj = await api.createProject(
-        'Early warning churn prediction model analyzing fiber circuit telemetry, NOC ticket escalations, and contract renewal dates'
-      );
-      const withArtifacts = await api.generateDeliverables(demoProj.id, 'all');
-      setProjects((prev) => [withArtifacts, ...prev]);
-      setCurrentProject(withArtifacts);
-      setActiveTab('usecase');
-    } catch (err: any) {
-      showError('Failed to load demo template.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
   const updateProjectState = (proj: Project) => {
     setCurrentProject(proj);
     setProjects((prev) => prev.map((p) => (p.id === proj.id ? proj : p)));
@@ -438,7 +421,6 @@ export default function App() {
         <Header
           currentProject={currentProject}
           activeTab={activeTab}
-          onLoadSeedDemo={handleLoadSeedDemo}
           onNewProject={handleNewProject}
           onOpenSettings={() => setIsSettingsOpen(true)}
           onOpenCreditModal={() => setIsCreditModalOpen(true)}
