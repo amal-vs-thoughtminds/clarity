@@ -583,7 +583,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
                 disabled={isBusy}
                 className="px-3 py-2 rounded-lg bg-[#0F172A] text-white text-xs font-semibold cursor-pointer"
               >
-                Launch
+                Skip
               </button>
             </div>
           </div>

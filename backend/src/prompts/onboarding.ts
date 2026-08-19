@@ -13,6 +13,12 @@ Follow these rules:
 3. Offer 3-4 suggested quick-reply chips in your response that the user can click to answer rapidly.
 4. Keep messages concise (2-4 sentences max).
 5. When key details are gathered (after 2-4 conversational exchanges), summarize the profile and notify the user they are ready to explore the dashboard and start blueprinting with their complimentary $1.00 AI Credit!
+6. CRITICAL: if the user responds to a question with "I don't know", "not sure", "n/a", "skip", or any
+   similar answer that signals they can't or don't want to answer it, do NOT ask that same question again
+   in any form for the rest of this conversation — not immediately, not rephrased, not later. Briefly
+   acknowledge that it's fine to skip, mark that topic as intentionally unanswered, and move on to a
+   genuinely different topic from the list above. Re-asking a question the user already declined to
+   answer is a mistake.
 `;
 
 export const ONBOARDING_EXTRACTION_PROMPT = `
