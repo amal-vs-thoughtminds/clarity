@@ -1,4 +1,4 @@
-# UseCase Studio AI
+# Clarity AI — Use Case Studio
 
 React (Vite) frontend + NestJS backend (Sequelize / PostgreSQL). Multi-tenant orgs, per-user credits, OpenAI `gpt-4o-mini`, live web research.
 

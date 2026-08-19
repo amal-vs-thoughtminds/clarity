@@ -292,7 +292,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
       {isModal ? (
         <header className="bg-white border-b border-[#E2E8F0] px-6 h-16 flex items-center justify-between sticky top-0 rounded-t-xl">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-[#0F172A] text-base">UseCase Studio</span>
+            <span className="font-bold text-[#0F172A] text-base">Clarity AI</span>
             <span className="bg-[#EFF6FF] text-[#2563EB] font-semibold text-[10px] px-1.5 py-0.5 rounded border border-[#BFDBFE]">
               Multi-tenant
             </span>
@@ -309,7 +309,7 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
       ) : (
         <header className="bg-white border-b border-[#E2E8F0] px-6 h-16 flex items-center">
           <div className="flex items-center gap-2">
-            <span className="font-bold text-[#0F172A] text-base">UseCase Studio</span>
+            <span className="font-bold text-[#0F172A] text-base">Clarity AI</span>
             <span className="bg-[#EFF6FF] text-[#2563EB] font-semibold text-[10px] px-1.5 py-0.5 rounded border border-[#BFDBFE]">
               Multi-tenant
             </span>

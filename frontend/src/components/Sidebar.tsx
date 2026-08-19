@@ -111,7 +111,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="relative shrink-0">
                 <img
                   src={logoImg}
-                  alt="UseCase Studio AI Logo"
+                  alt="Clarity AI Logo"
                   className="w-9 h-9 object-cover rounded-xl shadow-xs border border-slate-200 group-hover:border-blue-500 transition-all"
                 />
                 <div className="absolute -bottom-1 -right-1 bg-blue-600 w-3.5 h-3.5 rounded-full flex items-center justify-center border-2 border-white">
@@ -121,14 +121,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="flex flex-col min-w-0">
                 <div className="flex items-center gap-1">
                   <span className="font-bold text-slate-900 text-sm tracking-tight leading-tight group-hover:text-blue-600 transition-colors truncate">
-                    UseCase Studio
+                    Clarity
                   </span>
                   <span className="bg-blue-100 text-blue-700 text-[10px] font-extrabold px-1.5 py-0.2 rounded">
                     AI
                   </span>
                 </div>
                 <span className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider block truncate">
-                  Solution Designer
+                  Use Case Studio
                 </span>
               </div>
             </button>

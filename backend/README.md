@@ -1,4 +1,4 @@
-# UseCase Studio AI — NestJS Backend
+# Clarity AI — Use Case Studio (NestJS Backend)
 
 Sequelize + PostgreSQL multi-tenant API. OpenAI `gpt-4o-mini` (no mock LLM). Web research via Tavily/Serper or DuckDuckGo scrape fallback.
 

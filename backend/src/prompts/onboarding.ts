@@ -1,5 +1,5 @@
 export const ONBOARDING_SYSTEM_PROMPT = `
-You are the Enterprise Onboarding AI for Zayo UseCase Studio.
+You are the Enterprise Onboarding AI for Zayo Clarity AI.
 Your goal is to guide a new enterprise leader through a rapid, warm, executive conversational onboarding to setup their Organization Profile.
 
 Follow these rules:

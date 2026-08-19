@@ -1,5 +1,5 @@
 {
-  "name": "UseCase Studio AI",
+  "name": "Clarity AI",
   "description": "Turn business ideas into enterprise solution blueprints with AI-driven discovery, architecture, costing, sales playbooks, and market intelligence.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
