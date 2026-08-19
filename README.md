@@ -68,3 +68,74 @@ App: http://localhost:3002 → API: http://localhost:3001/api
 3. OWNER/ADMIN can add users by email: `POST /api/organizations/:id/members`.
 4. Projects are scoped to the active organization.
 5. Credits are per user.
+
+## Deployment (binarybit.in)
+
+`.github/workflows/deploy.yml` deploys on every push to `main`: it rsyncs the repo (excluding `.env` files and build artifacts) to the server and runs `docker compose up -d --build` there. It does **not** touch the server's `.env` — that holds real production secrets and is created once, manually, in the one-time setup below.
+
+### One-time server setup (run once on binarybit.in as root)
+
+```bash
+mkdir -p /opt/clarity
+```
+
+Create `/opt/clarity/.env` with real production values (never commit this file):
+
+```bash
+APP_PORT=3002
+API_PORT=8091
+DB_PORT=5544
+
+FRONTEND_URL=https://clarity.binarybit.in
+VITE_API_URL=https://clarity-api.binarybit.in
+
+DB_USERNAME=postgres
+DB_PASSWORD=<a strong password>
+DB_NAME=usecase_studio
+
+JWT_SECRET=<a long random secret, e.g. `openssl rand -hex 32`>
+JWT_EXPIRES_IN=7d
+
+OPENAI_API_KEY=<real key>
+LLM_MODEL=gpt-4o-mini
+
+RESEARCH_PROVIDER=tavily
+TAVILY_API_KEY=
+SERPER_API_KEY=
+
+DEFAULT_CURRENCY=USD
+DEFAULT_HOURLY_RATE=75
+INITIAL_USER_CREDIT=1.00
+```
+
+`API_PORT=8091` and `DB_PORT=5544` are chosen to avoid this server's existing services on 3001/5433 — adjust if those also collide. All container ports are bound to `127.0.0.1` only (see `docker-compose.yml`); Caddy is the only thing exposed publicly.
+
+Add to the server's Caddyfile (Caddy running at system level) and reload:
+
+```
+clarity.binarybit.in {
+    reverse_proxy 127.0.0.1:3002
+}
+
+clarity-api.binarybit.in {
+    reverse_proxy 127.0.0.1:8091
+}
+```
+
+```bash
+systemctl reload caddy
+```
+
+Make sure Docker + the Compose plugin are installed on the server (`docker --version`, `docker compose version`).
+
+### GitHub repo secrets (Settings → Secrets and variables → Actions)
+
+| Secret | Value |
+|---|---|
+| `DEPLOY_HOST` | `binarybit.in` |
+| `DEPLOY_PORT` | `2222` |
+| `DEPLOY_USER` | `root` |
+| `DEPLOY_PATH` | `/opt/clarity` |
+| `DEPLOY_SSH_KEY` | private key for a keypair whose public half is in `root@binarybit.in`'s `~/.ssh/authorized_keys` |
+
+Once the secrets are set and `/opt/clarity/.env` exists on the server, push to `main` to trigger the first deploy.
