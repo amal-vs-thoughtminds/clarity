@@ -1,28 +1,22 @@
 import React, { useState } from 'react';
-import { 
-  FileText, 
-  Cpu, 
-  Users, 
-  Layers, 
-  Shield, 
-  CheckCircle2, 
-  RefreshCw, 
-  Copy, 
-  Check, 
-  Maximize2, 
-  X, 
-  Download, 
-  Server, 
-  Database, 
-  Globe, 
-  Lock, 
+import {
+  FileText,
+  Cpu,
+  Users,
+  Layers,
+  Shield,
+  CheckCircle2,
+  RefreshCw,
+  Copy,
+  Check,
+  Server,
+  Database,
+  Globe,
   Activity,
   Network,
-  Eye,
   Code
 } from 'lucide-react';
 import { UseCaseDocument } from '../types/index.js';
-import techArchDiagramImage from '../assets/images/tech_arch_diagram_1786968533694.jpg';
 
 interface UseCaseViewProps {
   useCase: UseCaseDocument | undefined;
@@ -38,8 +32,7 @@ function ensureArray<T>(val: any): T[] {
 
 export const UseCaseView: React.FC<UseCaseViewProps> = ({ useCase, onRegenerate, isLoading }) => {
   const [copied, setCopied] = useState(false);
-  const [archTab, setArchTab] = useState<'diagram' | 'layers' | 'mermaid'>('diagram');
-  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
+  const [archTab, setArchTab] = useState<'layers' | 'mermaid'>('layers');
 
   if (!useCase) {
     return (
@@ -72,11 +65,11 @@ ${useCase.workflows?.current_state || ''}
 ${useCase.workflows?.future_state || ''}
 
 ## Technical Architecture
-- Frontend: ${useCase.architecture?.frontend || 'React 18 SPA'}
-- Backend: ${useCase.architecture?.backend || 'Express API Gateway'}
-- AI Layer: ${useCase.architecture?.ai_layer || 'Google Gemini 3.7 Flash'}
-- Database: ${useCase.architecture?.database || 'Structured Store & Vector Cache'}
-- Security: ${useCase.security_compliance?.authentication || 'OAuth 2.0 / SAML'}
+- Frontend: ${useCase.architecture?.frontend || 'Not yet generated'}
+- Backend: ${useCase.architecture?.backend || 'Not yet generated'}
+- AI Layer: ${useCase.architecture?.ai_layer || 'Not yet generated'}
+- Database: ${useCase.architecture?.database || 'Not yet generated'}
+- Security: ${useCase.security_compliance?.authentication || 'Not yet generated'}
     `.trim();
 
     navigator.clipboard.writeText(text);
@@ -84,31 +77,7 @@ ${useCase.workflows?.future_state || ''}
     setTimeout(() => setCopied(false), 2000);
   };
 
-  const defaultMermaid = `flowchart TD
-    subgraph ClientLayer ["1. Presentation Layer"]
-      User[Enterprise Operator] --> UI[UseCase Studio Web App (React 18)]
-    end
-
-    subgraph GatewayLayer ["2. API & Security Gateway"]
-      UI -->|HTTPS / TLS 1.3| API[Express Secure Backend Proxy]
-      API --> Auth[OAuth 2.0 & RBAC Guard]
-    end
-
-    subgraph AgentLayer ["3. AI Orchestration Core"]
-      API --> Agent[Multi-Agent Discovery Engine]
-      Agent --> RAG[Context Builder & Vector Retriever]
-    end
-
-    subgraph ModelLayer ["4. Foundation AI Models"]
-      Agent -->|Secure Server-Side| Gemini[Google Gemini 3.7 Flash API]
-      Gemini --> Output[Structured JSON Validator]
-    end
-
-    subgraph DataLayer ["5. Enterprise State & Storage"]
-      API --> DB[(Structured Project Store)]
-      RAG --> Knowledge[(Knowledge Base / Documents)]
-      API --> Audit[(Security Audit Logs)]
-    end`;
+  const mermaidCode = useCase.architecture?.mermaid_diagram;
 
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-8 space-y-8">
@@ -214,18 +183,6 @@ ${useCase.workflows?.future_state || ''}
               <div className="flex items-center bg-[#F8FAFC] p-1 rounded-lg border border-[#E2E8F0] text-xs font-semibold">
                 <button
                   type="button"
-                  onClick={() => setArchTab('diagram')}
-                  className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-all cursor-pointer ${
-                    archTab === 'diagram'
-                      ? 'bg-white text-[#2563EB] shadow-xs font-bold'
-                      : 'text-[#64748B] hover:text-[#0F172A]'
-                  }`}
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  <span>Architecture Diagram</span>
-                </button>
-                <button
-                  type="button"
                   onClick={() => setArchTab('layers')}
                   className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-all cursor-pointer ${
                     archTab === 'layers'
@@ -251,82 +208,7 @@ ${useCase.workflows?.future_state || ''}
               </div>
             </div>
 
-            {/* Sub-View 1: Actual Architecture Diagram Image with Controls */}
-            {archTab === 'diagram' && (
-              <div className="space-y-4">
-                <div className="relative group rounded-xl overflow-hidden border border-[#E2E8F0] bg-[#F8FAFC]">
-                  {/* Visual Image */}
-                  <img
-                    src={techArchDiagramImage}
-                    alt="Enterprise Technical Solution Architecture Diagram"
-                    referrerPolicy="no-referrer"
-                    className="w-full h-auto object-cover max-h-[460px] cursor-zoom-in transition-transform duration-300 group-hover:scale-[1.01]"
-                    onClick={() => setIsLightboxOpen(true)}
-                  />
-
-                  {/* Overlay Toolbar */}
-                  <div className="absolute top-3 right-3 flex items-center gap-2 bg-[#0F172A]/80 backdrop-blur-xs p-1.5 rounded-lg border border-white/20 text-white text-xs">
-                    <button
-                      type="button"
-                      onClick={() => setIsLightboxOpen(true)}
-                      className="flex items-center gap-1 px-2.5 py-1 bg-[#2563EB] hover:bg-[#1D4ED8] text-white rounded font-medium transition-colors cursor-pointer"
-                      title="Expand full screen"
-                    >
-                      <Maximize2 className="w-3.5 h-3.5" />
-                      <span>Full View</span>
-                    </button>
-                  </div>
-
-                  {/* Architecture Diagram Caption / Badges */}
-                  <div className="p-3.5 bg-white border-t border-[#E2E8F0] flex flex-wrap items-center justify-between gap-2 text-xs">
-                    <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-[#16865C]"></span>
-                      <span className="font-semibold text-[#0F172A]">Enterprise Multi-Tier Solution Topology</span>
-                      <span className="text-[#64748B] text-[11px]">• Microservices, Secure LLM Ingress & Vector Store</span>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <span className="px-2 py-0.5 bg-[#EFF6FF] text-[#2563EB] font-semibold rounded text-[10px] border border-[#BFDBFE]">
-                        TLS 1.3 / gRPC
-                      </span>
-                      <span className="px-2 py-0.5 bg-[#E6F4ED] text-[#16865C] font-semibold rounded text-[10px] border border-[#16865C]/30">
-                        Gemini 3.7 Flash Engine
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Architecture Highlights Footnote */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
-                  <div className="p-3 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0] space-y-1">
-                    <span className="font-bold text-[#0F172A] flex items-center gap-1.5">
-                      <Globe className="w-3.5 h-3.5 text-[#2563EB]" /> Client Ingress
-                    </span>
-                    <p className="text-[11px] text-[#64748B]">
-                      SPA React frontend with responsive tokenized design and zero client-side secrets.
-                    </p>
-                  </div>
-                  <div className="p-3 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0] space-y-1">
-                    <span className="font-bold text-[#0F172A] flex items-center gap-1.5">
-                      <Lock className="w-3.5 h-3.5 text-[#16865C]" /> Security Proxy
-                    </span>
-                    <p className="text-[11px] text-[#64748B]">
-                      Hardened API gateway isolating Google Gemini credentials and managing RBAC rules.
-                    </p>
-                  </div>
-                  <div className="p-3 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0] space-y-1">
-                    <span className="font-bold text-[#0F172A] flex items-center gap-1.5">
-                      <Database className="w-3.5 h-3.5 text-[#2563EB]" /> Enterprise State
-                    </span>
-                    <p className="text-[11px] text-[#64748B]">
-                      Normalized storage schemas with audit trails and vector caching for high-speed retrieval.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Sub-View 2: Structured Tier Breakdown */}
+            {/* Structured Tier Breakdown */}
             {archTab === 'layers' && (
               <div className="space-y-3 text-xs">
                 <div className="p-3.5 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0] space-y-2">
@@ -334,12 +216,9 @@ ${useCase.workflows?.future_state || ''}
                     <span className="font-bold text-[#0F172A] flex items-center gap-1.5 text-xs">
                       <Globe className="w-4 h-4 text-[#2563EB]" /> 1. Presentation & Client UI Layer
                     </span>
-                    <span className="bg-white px-2 py-0.5 rounded text-[10px] font-mono border border-[#E2E8F0] text-[#64748B]">
-                      Port 3000 / Web
-                    </span>
                   </div>
                   <p className="text-[#1E293B] text-[11px] leading-relaxed">
-                    {useCase.architecture?.frontend || 'Modern React 18 SPA with Tailwind CSS, lucide-react iconography, and Motion layout transitions. Strict responsive design from 390px mobile to 1920px widescreen.'}
+                    {useCase.architecture?.frontend || 'Not yet generated — regenerate this use case to populate.'}
                   </p>
                 </div>
 
@@ -348,12 +227,9 @@ ${useCase.workflows?.future_state || ''}
                     <span className="font-bold text-[#0F172A] flex items-center gap-1.5 text-xs">
                       <Server className="w-4 h-4 text-[#16865C]" /> 2. API Gateway & Security Proxy
                     </span>
-                    <span className="bg-[#E6F4ED] text-[#16865C] px-2 py-0.5 rounded text-[10px] font-semibold border border-[#16865C]/30">
-                      Express / Node.js
-                    </span>
                   </div>
                   <p className="text-[#1E293B] text-[11px] leading-relaxed">
-                    {useCase.architecture?.backend || 'Express-based API proxy handling CORS, request throttling, session tokens, and strict server-side key isolation for all upstream AI inference.'}
+                    {useCase.architecture?.backend || 'Not yet generated — regenerate this use case to populate.'}
                   </p>
                 </div>
 
@@ -362,12 +238,9 @@ ${useCase.workflows?.future_state || ''}
                     <span className="font-bold text-[#0F172A] flex items-center gap-1.5 text-xs">
                       <Cpu className="w-4 h-4 text-[#2563EB]" /> 3. AI Agent Core & Foundation Models
                     </span>
-                    <span className="bg-[#EFF6FF] text-[#2563EB] px-2 py-0.5 rounded text-[10px] font-semibold border border-[#BFDBFE]">
-                      Google Gemini 3.7 Flash
-                    </span>
                   </div>
                   <p className="text-[#1E293B] text-[11px] leading-relaxed">
-                    {useCase.architecture?.ai_layer || 'Google Gen AI SDK integration with multi-step discovery reasoning, structured JSON schemas, grounded validation, and automated token cost estimation.'}
+                    {useCase.architecture?.ai_layer || 'Not yet generated — regenerate this use case to populate.'}
                   </p>
                 </div>
 
@@ -376,12 +249,9 @@ ${useCase.workflows?.future_state || ''}
                     <span className="font-bold text-[#0F172A] flex items-center gap-1.5 text-xs">
                       <Database className="w-4 h-4 text-[#2563EB]" /> 4. Enterprise Persistence & Data Layer
                     </span>
-                    <span className="bg-white px-2 py-0.5 rounded text-[10px] font-mono border border-[#E2E8F0] text-[#64748B]">
-                      JSON / Vector / Cloud SQL
-                    </span>
                   </div>
                   <p className="text-[#1E293B] text-[11px] leading-relaxed">
-                    {useCase.architecture?.database || 'Normalized project entity stores, prompt artifact caches, rate card persistence, and transactional audit trails.'}
+                    {useCase.architecture?.database || 'Not yet generated — regenerate this use case to populate.'}
                   </p>
                 </div>
 
@@ -390,36 +260,37 @@ ${useCase.workflows?.future_state || ''}
                     <span className="font-bold text-[#0F172A] flex items-center gap-1.5 text-xs">
                       <Activity className="w-4 h-4 text-[#64748B]" /> 5. Observability & Telemetry
                     </span>
-                    <span className="bg-white px-2 py-0.5 rounded text-[10px] font-mono border border-[#E2E8F0] text-[#64748B]">
-                      Logs / Metrics
-                    </span>
                   </div>
                   <p className="text-[#1E293B] text-[11px] leading-relaxed">
-                    {useCase.architecture?.observability || 'Latency benchmarks, token usage telemetry, error tracking, and SLA uptime monitoring.'}
+                    {useCase.architecture?.observability || 'Not yet generated — regenerate this use case to populate.'}
                   </p>
                 </div>
               </div>
             )}
 
-            {/* Sub-View 3: Mermaid Specification */}
+            {/* Mermaid Specification */}
             {archTab === 'mermaid' && (
               <div className="space-y-2">
                 <div className="bg-[#0F172A] text-[#F8FAFC] font-mono text-xs p-4 rounded-lg overflow-x-auto leading-relaxed border border-[#1E293B]">
                   <div className="flex items-center justify-between text-[10px] text-[#94A3B8] mb-2 uppercase tracking-wider font-sans border-b border-[#1E293B] pb-1.5">
                     <span>Mermaid Sequence & Flowchart Markup</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        navigator.clipboard.writeText(useCase.architecture?.mermaid_diagram || defaultMermaid);
-                        setCopied(true);
-                        setTimeout(() => setCopied(false), 2000);
-                      }}
-                      className="text-[#2563EB] hover:text-[#1D4ED8] font-semibold cursor-pointer"
-                    >
-                      {copied ? 'Copied!' : 'Copy Code'}
-                    </button>
+                    {mermaidCode && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard.writeText(mermaidCode);
+                          setCopied(true);
+                          setTimeout(() => setCopied(false), 2000);
+                        }}
+                        className="text-[#2563EB] hover:text-[#1D4ED8] font-semibold cursor-pointer"
+                      >
+                        {copied ? 'Copied!' : 'Copy Code'}
+                      </button>
+                    )}
                   </div>
-                  <pre className="text-[#EFF6FF]">{useCase.architecture?.mermaid_diagram || defaultMermaid}</pre>
+                  <pre className="text-[#EFF6FF]">
+                    {mermaidCode || 'Not yet generated — regenerate this use case to populate the architecture diagram.'}
+                  </pre>
                 </div>
               </div>
             )}
@@ -505,52 +376,6 @@ ${useCase.workflows?.future_state || ''}
           </section>
         </div>
       </div>
-
-      {/* Architecture Fullscreen Lightbox Modal */}
-      {isLightboxOpen && (
-        <div className="fixed inset-0 z-50 bg-[#0F172A]/90 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-8">
-          <div className="relative max-w-6xl w-full bg-white rounded-2xl border border-[#E2E8F0] shadow-2xl overflow-hidden flex flex-col max-h-[92vh]">
-            {/* Lightbox Header */}
-            <div className="flex items-center justify-between px-6 py-4 border-b border-[#E2E8F0] bg-[#F8FAFC]">
-              <div className="flex items-center gap-2">
-                <Cpu className="w-5 h-5 text-[#2563EB]" />
-                <h3 className="font-bold text-[#0F172A] text-base">
-                  Technical Solution Architecture Flow — Detailed Diagram
-                </h3>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsLightboxOpen(false)}
-                className="p-1.5 text-[#64748B] hover:text-[#0F172A] rounded-lg hover:bg-[#E2E8F0] transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Lightbox Image Container */}
-            <div className="p-6 overflow-auto flex-1 flex items-center justify-center bg-[#F8FAFC]">
-              <img
-                src={techArchDiagramImage}
-                alt="Full Resolution Solution Architecture Diagram"
-                referrerPolicy="no-referrer"
-                className="max-w-full h-auto rounded-xl border border-[#E2E8F0] shadow-sm"
-              />
-            </div>
-
-            {/* Lightbox Footer Actions */}
-            <div className="px-6 py-3 border-t border-[#E2E8F0] bg-white flex items-center justify-between text-xs text-[#64748B]">
-              <span>Zayo Enterprise AI Architecture • Multi-Tier Secure Topology</span>
-              <button
-                type="button"
-                onClick={() => setIsLightboxOpen(false)}
-                className="px-4 py-2 bg-[#0F172A] hover:bg-[#1E293B] text-white font-semibold rounded-lg transition-colors cursor-pointer"
-              >
-                Close View
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

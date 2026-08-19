@@ -78,8 +78,14 @@ export class ProjectsService {
       updated_at: p.updatedAt?.toISOString?.() || new Date().toISOString(),
       requirement_state: p.requirementState as unknown as StructuredRequirement,
       discovery_progress: p.discoveryProgress as any,
-      chat_history: (p.chatHistory || []) as unknown as ChatMessage[],
-      artifacts: (p.artifacts || {}) as any,
+      // Clone rather than alias the model's JSON columns: callers push/assign into
+      // these in place before calling row.update(...), and Sequelize can't detect a
+      // "change" on a JSON value that was mutated in place (it's the same reference
+      // it already has), so the write would silently never hit the database.
+      chat_history: Array.isArray(p.chatHistory)
+        ? ([...p.chatHistory] as unknown as ChatMessage[])
+        : ([] as ChatMessage[]),
+      artifacts: p.artifacts ? ({ ...(p.artifacts as any) }) : ({} as any),
       credit_usage: p.creditUsage as any,
     };
   }
