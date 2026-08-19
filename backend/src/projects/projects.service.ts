@@ -5,16 +5,42 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/sequelize';
+import type { Response } from 'express';
 import { Project } from '../models/project.model';
 import { Membership } from '../models/membership.model';
 import { AgentsService } from '../agents/agents.service';
 import { LlmService } from '../llm/llm.service';
 import { CreditsService, CREDIT_RATES } from '../credits/credits.service';
+import { DeliverableTask } from '../agents/orchestrator';
 import {
   ChatMessage,
   Project as DomainProject,
   StructuredRequirement,
 } from '../common/types/domain';
+
+const TASK_COST: Record<DeliverableTask, number> = {
+  usecase: CREDIT_RATES.USECASE_GEN,
+  cost: CREDIT_RATES.COST_MODEL_GEN,
+  sales: CREDIT_RATES.SALES_PLAYBOOK_GEN,
+  market: CREDIT_RATES.MARKET_STUDY_GEN,
+  report: CREDIT_RATES.SCORECARD_GEN,
+};
+
+const TASK_LABEL: Record<DeliverableTask, string> = {
+  usecase: 'Use Case Blueprint',
+  cost: 'Cost Model & ROI',
+  sales: 'Sales Playbook',
+  market: 'Market Intelligence',
+  report: 'Opportunity Scorecard',
+};
+
+const TASK_ACTION_TYPE: Record<DeliverableTask, string> = {
+  usecase: 'usecase_generation',
+  cost: 'cost_model',
+  sales: 'sales_playbook',
+  market: 'market_study',
+  report: 'opportunity_scorecard',
+};
 
 function emptyRequirement(requirement: string): StructuredRequirement {
   return {
@@ -314,6 +340,91 @@ export class ProjectsService {
     });
 
     return this.toDomain(row);
+  }
+
+  /**
+   * Same generation as generate(), but streamed over SSE: emits a "task_complete"
+   * event (with that task's own cost/transaction) as each agent finishes, instead of
+   * making the caller wait ~90s for one lump response. Credits are deducted per task
+   * as it completes rather than as a single deduction at the end.
+   */
+  async generateStream(
+    userId: string,
+    organizationId: string,
+    id: string,
+    type: 'usecase' | 'cost' | 'sales' | 'market' | 'report' | 'all' = 'all',
+    res: Response,
+  ) {
+    await this.assertOrgMember(userId, organizationId);
+
+    const totalCost =
+      type === 'all'
+        ? CREDIT_RATES.FULL_BLUEPRINT_GEN
+        : TASK_COST[type as DeliverableTask] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN;
+
+    const row = await this.projectModel.findOne({
+      where: { id, organizationId },
+    });
+    if (!row) {
+      res.writeHead(404, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ message: 'Project not found' }));
+      return;
+    }
+
+    if (!(await this.credits.hasEnough(userId, totalCost))) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ message: 'Insufficient AI credit balance' }));
+      return;
+    }
+
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+    });
+    const send = (event: string, data: unknown) => {
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
+
+    try {
+      const orchestrator = this.agents.getOrchestrator();
+      const updated = await orchestrator.generateDeliverable(
+        this.toDomain(row),
+        type,
+        async (task, success) => {
+          const amount = TASK_COST[task];
+          let transaction = null;
+          if (success) {
+            transaction = await this.credits.deduct({
+              userId,
+              amount,
+              actionType: TASK_ACTION_TYPE[task],
+              projectId: id,
+              details: `Generate deliverable: ${TASK_LABEL[task]}`,
+              modelUsed: this.llm.getModel(),
+            });
+          }
+          send('task_complete', {
+            task,
+            label: TASK_LABEL[task],
+            success,
+            cost: success ? amount : 0,
+            transaction,
+          });
+        },
+      );
+
+      await row.update({
+        artifacts: updated.artifacts as any,
+        status: updated.status,
+      });
+
+      send('done', this.toDomain(row));
+    } catch (err) {
+      send('error', { message: (err as Error).message || 'Generation failed' });
+    } finally {
+      res.end();
+    }
   }
 
   async duplicate(userId: string, organizationId: string, id: string) {

@@ -6,8 +6,10 @@ import {
   Param,
   Post,
   Put,
+  Res,
   UseGuards,
 } from '@nestjs/common';
+import type { Response } from 'express';
 import { ProjectsService } from './projects.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { OrgMemberGuard } from '../common/guards/org-member.guard';
@@ -81,6 +83,22 @@ export class ProjectsController {
       user.organizationId!,
       id,
       (body.type || 'all') as any,
+    );
+  }
+
+  @Post(':id/generate/stream')
+  generateStream(
+    @CurrentUser() user: AuthUser,
+    @Param('id') id: string,
+    @Body() body: { type?: string },
+    @Res() res: Response,
+  ) {
+    return this.projects.generateStream(
+      user.userId,
+      user.organizationId!,
+      id,
+      (body.type || 'all') as any,
+      res,
     );
   }
 

@@ -415,6 +415,15 @@ export interface CreditAccount {
   transactions: CreditTransaction[];
 }
 
+/** One "task_complete" SSE event emitted as each deliverable finishes generating. */
+export interface GenerationTaskEvent {
+  task: 'usecase' | 'cost' | 'sales' | 'market' | 'report';
+  label: string;
+  success: boolean;
+  cost: number;
+  transaction: CreditTransaction | null;
+}
+
 /** USD cost per unit of AI work; authoritative values live on the backend (GET /api/credits/rates). */
 export interface CreditRates {
   DISCOVERY_TURN: number;

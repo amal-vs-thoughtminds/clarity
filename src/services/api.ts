@@ -5,8 +5,39 @@ import {
   OrganizationProfile,
   CreditAccount,
   CreditRates,
+  GenerationTaskEvent,
 } from '../types/index.js';
-import { apiFetch } from './http.js';
+import { apiFetch, getAccessToken, getApiBaseUrl } from './http.js';
+
+/** Parses a `text/event-stream` body into discrete {event, data} frames as they arrive. */
+async function readSSE(
+  body: ReadableStream<Uint8Array>,
+  onFrame: (event: string, data: string) => void,
+): Promise<void> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+
+    let sepIndex: number;
+    while ((sepIndex = buffer.indexOf('\n\n')) !== -1) {
+      const rawFrame = buffer.slice(0, sepIndex);
+      buffer = buffer.slice(sepIndex + 2);
+
+      let event = 'message';
+      const dataLines: string[] = [];
+      for (const line of rawFrame.split('\n')) {
+        if (line.startsWith('event:')) event = line.slice(6).trim();
+        else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+      }
+      if (dataLines.length > 0) onFrame(event, dataLines.join('\n'));
+    }
+  }
+}
 
 export const api = {
   async getHealth() {
@@ -98,6 +129,63 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ type: backendType }),
     });
+  },
+
+  /**
+   * Same as generateDeliverables, but streamed: onTaskComplete fires live as each
+   * deliverable finishes (with its own cost), instead of waiting ~90s for one response.
+   */
+  async generateDeliverablesStream(
+    id: string,
+    type:
+      | 'usecase'
+      | 'cost'
+      | 'sales'
+      | 'market'
+      | 'scorecard'
+      | 'report'
+      | 'all' = 'all',
+    onTaskComplete: (event: GenerationTaskEvent) => void,
+  ): Promise<Project> {
+    const backendType = type === 'scorecard' ? 'report' : type;
+    const token = getAccessToken();
+
+    const res = await fetch(`${getApiBaseUrl()}/api/projects/${id}/generate/stream`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify({ type: backendType }),
+    });
+
+    if (!res.ok || !res.body) {
+      let message = `Request failed (${res.status})`;
+      try {
+        const data = await res.json();
+        message = data.message || data.error || message;
+      } catch {
+        // ignore
+      }
+      throw new Error(message);
+    }
+
+    let finalProject: Project | null = null;
+    let streamError: string | null = null;
+
+    await readSSE(res.body, (event, data) => {
+      if (event === 'task_complete') {
+        onTaskComplete(JSON.parse(data) as GenerationTaskEvent);
+      } else if (event === 'done') {
+        finalProject = JSON.parse(data) as Project;
+      } else if (event === 'error') {
+        streamError = JSON.parse(data)?.message || 'Generation failed';
+      }
+    });
+
+    if (streamError) throw new Error(streamError);
+    if (!finalProject) throw new Error('Generation stream ended without a result');
+    return finalProject;
   },
 
   async getSuggestions(organizationId: string): Promise<string[]> {

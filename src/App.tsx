@@ -17,6 +17,25 @@ import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingView } from './components/OnboardingView.js';
 import { CreditModal } from './components/CreditModal.js';
 import { CreditNotificationToast } from './components/CreditNotificationToast.js';
+import { GenerationProgressPanel, GenerationTaskState } from './components/GenerationProgressPanel.js';
+
+const GENERATION_TASK_LABELS: Record<string, string> = {
+  usecase: 'Use Case Blueprint',
+  cost: 'Cost Model & ROI',
+  sales: 'Sales Playbook',
+  market: 'Market Intelligence',
+  report: 'Opportunity Scorecard',
+};
+
+const GENERATION_TASK_ORDER: Record<string, string[]> = {
+  all: ['usecase', 'cost', 'sales', 'market', 'report'],
+  usecase: ['usecase'],
+  cost: ['cost'],
+  sales: ['sales'],
+  market: ['market'],
+  scorecard: ['report'],
+  report: ['report'],
+};
 
 export default function App() {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(null);
@@ -35,6 +54,7 @@ export default function App() {
   const [pendingRequirement, setPendingRequirement] = useState<string | null>(null);
   const [isBootstrapping, setIsBootstrapping] = useState<boolean>(true);
   const [suggestedRequirements, setSuggestedRequirements] = useState<string[]>([]);
+  const [generationTasks, setGenerationTasks] = useState<GenerationTaskState[] | null>(null);
 
   // Initialize Auth & App Data
   useEffect(() => {
@@ -215,40 +235,40 @@ export default function App() {
       return;
     }
 
+    const taskKeys = GENERATION_TASK_ORDER[type] || ['usecase'];
+    setGenerationTasks(
+      taskKeys.map((task) => ({
+        task,
+        label: GENERATION_TASK_LABELS[task] || task,
+        status: 'pending' as const,
+        cost: 0,
+      })),
+    );
+
     try {
       setIsLoading(true);
-      const updatedProj = await api.generateDeliverables(currentProject.id, type);
-      const actionType: CreditTransaction['action_type'] =
-        type === 'all'
-          ? 'full_blueprint'
-          : type === 'usecase'
-          ? 'usecase_generation'
-          : type === 'cost'
-          ? 'cost_model'
-          : type === 'sales'
-          ? 'sales_playbook'
-          : type === 'market'
-          ? 'market_study'
-          : 'opportunity_scorecard';
-      const tx = await creditService.deduct({
-        amount: costAmount,
-        action_type: actionType,
-        details:
-          type === 'all'
-            ? 'Full Solution Blueprint Package'
-            : `Generated ${type.toUpperCase()} artifact`,
-        project_id: currentProject.id,
-        project_title: currentProject.title,
+      const updatedProj = await api.generateDeliverablesStream(currentProject.id, type, (evt) => {
+        setGenerationTasks((prev) =>
+          prev
+            ? prev.map((t) =>
+                t.task === evt.task
+                  ? { ...t, status: evt.success ? 'success' : 'failed', cost: evt.cost }
+                  : t,
+              )
+            : prev,
+        );
+        if (evt.transaction) setLatestTransaction(evt.transaction);
+        creditService.refresh().catch(() => null);
       });
-      if (tx) setLatestTransaction(tx);
       updateProjectState(updatedProj);
       if (type === 'all' || type === 'usecase') {
         setActiveTab('usecase');
       }
     } catch (err: any) {
-      showError('Failed to generate deliverables.');
+      showError(err.message || 'Failed to generate deliverables.');
     } finally {
       setIsLoading(false);
+      setTimeout(() => setGenerationTasks(null), 4000);
     }
   };
 
@@ -519,6 +539,9 @@ export default function App() {
         onOpenLedger={() => setIsCreditModalOpen(true)}
         onClose={() => setLatestTransaction(null)}
       />
+
+      {/* Live Generation Progress (per-task completion + cost, streamed via SSE) */}
+      {generationTasks && <GenerationProgressPanel tasks={generationTasks} />}
     </div>
   );
 }
