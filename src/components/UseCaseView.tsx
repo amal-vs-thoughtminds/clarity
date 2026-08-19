@@ -14,9 +14,11 @@ import {
   Globe,
   Activity,
   Network,
-  Code
+  Code,
+  GitBranch
 } from 'lucide-react';
 import { UseCaseDocument } from '../types/index.js';
+import { MermaidDiagram } from './MermaidDiagram.js';
 
 interface UseCaseViewProps {
   useCase: UseCaseDocument | undefined;
@@ -32,7 +34,7 @@ function ensureArray<T>(val: any): T[] {
 
 export const UseCaseView: React.FC<UseCaseViewProps> = ({ useCase, onRegenerate, isLoading }) => {
   const [copied, setCopied] = useState(false);
-  const [archTab, setArchTab] = useState<'layers' | 'mermaid'>('layers');
+  const [archTab, setArchTab] = useState<'layers' | 'diagram' | 'mermaid'>('layers');
 
   if (!useCase) {
     return (
@@ -195,6 +197,18 @@ ${useCase.workflows?.future_state || ''}
                 </button>
                 <button
                   type="button"
+                  onClick={() => setArchTab('diagram')}
+                  className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-all cursor-pointer ${
+                    archTab === 'diagram'
+                      ? 'bg-white text-[#2563EB] shadow-xs font-bold'
+                      : 'text-[#64748B] hover:text-[#0F172A]'
+                  }`}
+                >
+                  <GitBranch className="w-3.5 h-3.5" />
+                  <span>Diagram Preview</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => setArchTab('mermaid')}
                   className={`flex items-center gap-1.5 px-3 py-1 rounded-md transition-all cursor-pointer ${
                     archTab === 'mermaid'
@@ -265,6 +279,19 @@ ${useCase.workflows?.future_state || ''}
                     {useCase.architecture?.observability || 'Not yet generated — regenerate this use case to populate.'}
                   </p>
                 </div>
+              </div>
+            )}
+
+            {/* Rendered Diagram Preview */}
+            {archTab === 'diagram' && (
+              <div>
+                {mermaidCode ? (
+                  <MermaidDiagram code={mermaidCode} />
+                ) : (
+                  <div className="p-6 text-center text-xs text-[#64748B] bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg">
+                    Not yet generated — regenerate this use case to populate the architecture diagram.
+                  </div>
+                )}
               </div>
             )}
 
