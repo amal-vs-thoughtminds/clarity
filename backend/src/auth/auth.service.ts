@@ -25,25 +25,130 @@ export class AuthService {
   ) {}
 
   async signUp(dto: SignUpDto) {
+    const normalizedEmail = dto.email.toLowerCase().trim();
     const existing = await this.userModel.findOne({
-      where: { email: dto.email.toLowerCase().trim() },
+      where: { email: normalizedEmail },
     });
     if (existing) {
       throw new BadRequestException('Email already registered');
     }
 
+    const autoMatchedOrg = await this.findMatchingOrganizationForEmail(
+      normalizedEmail,
+    );
+
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const user = await this.userModel.create({
-      email: dto.email.toLowerCase().trim(),
+      email: normalizedEmail,
       passwordHash,
       fullName: dto.fullName.trim(),
       roleTitle: dto.roleTitle?.trim() || null,
-      onboardingCompleted: false,
+      onboardingCompleted: Boolean(autoMatchedOrg),
     });
+
+    if (autoMatchedOrg) {
+      await this.membershipModel.create({
+        userId: user.id,
+        organizationId: autoMatchedOrg.id,
+        role: 'MEMBER',
+      });
+    }
 
     await this.credits.ensureAccount(user.id);
 
     return this.buildAuthResponse(user);
+  }
+
+  /**
+   * Matches an email against existing organizations by:
+   * 1. Exact email domain match (e.g. thoughtminds.io == org.domain)
+   * 2. Domain root name match (e.g. thoughtminds from devindipu@thoughtminds.io matching thoughtminds.ai or org.websiteUrl)
+   * 3. Org name match (e.g. "ThoughtMinds", "Thought Minds", "ThoughtMinds AI")
+   */
+  async findMatchingOrganizationForEmail(
+    email: string,
+  ): Promise<Organization | null> {
+    const parts = email.split('@');
+    if (parts.length !== 2) return null;
+    const domain = parts[1].toLowerCase().trim();
+
+    // Ignore generic public webmail providers
+    const genericDomains = new Set([
+      'gmail.com',
+      'googlemail.com',
+      'yahoo.com',
+      'ymail.com',
+      'outlook.com',
+      'hotmail.com',
+      'live.com',
+      'msn.com',
+      'icloud.com',
+      'me.com',
+      'mac.com',
+      'aol.com',
+      'proton.me',
+      'protonmail.com',
+      'zoho.com',
+      'mail.com',
+      'gmx.com',
+    ]);
+    if (genericDomains.has(domain)) return null;
+
+    // 1. Direct domain match
+    const directMatch = await this.orgModel.findOne({
+      where: { domain },
+    });
+    if (directMatch) return directMatch;
+
+    // Extract domain root (e.g. "thoughtminds.io" -> "thoughtminds")
+    const domainRoot = domain.split('.')[0].replace(/[^a-z0-9]/g, '');
+    if (!domainRoot || domainRoot.length < 3) return null;
+
+    const allOrgs = await this.orgModel.findAll();
+    for (const org of allOrgs) {
+      // Check org.domain
+      if (org.domain) {
+        const cleanOrgDomain = org.domain.toLowerCase().replace(/^www\./, '');
+        if (cleanOrgDomain === domain) return org;
+
+        const orgDomainRoot = cleanOrgDomain.split('.')[0].replace(/[^a-z0-9]/g, '');
+        if (orgDomainRoot && orgDomainRoot === domainRoot) {
+          return org;
+        }
+      }
+
+      // Check org.websiteUrl
+      if (org.websiteUrl) {
+        try {
+          const u = new URL(
+            org.websiteUrl.startsWith('http')
+              ? org.websiteUrl
+              : `https://${org.websiteUrl}`,
+          );
+          const webHost = u.hostname.toLowerCase().replace(/^www\./, '');
+          if (webHost === domain) return org;
+          const webHostRoot = webHost.split('.')[0].replace(/[^a-z0-9]/g, '');
+          if (webHostRoot && webHostRoot === domainRoot) return org;
+        } catch {
+          // ignore url parse error
+        }
+      }
+
+      // Check normalized org.name
+      const normalizedOrgName = (org.name || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]/g, '');
+      if (
+        normalizedOrgName &&
+        (normalizedOrgName === domainRoot ||
+          normalizedOrgName.includes(domainRoot) ||
+          domainRoot.includes(normalizedOrgName))
+      ) {
+        return org;
+      }
+    }
+
+    return null;
   }
 
   async signIn(dto: SignInDto) {
@@ -96,10 +201,35 @@ export class AuthService {
   }
 
   private async buildAuthResponse(user: User) {
-    const memberships = await this.membershipModel.findAll({
+    let memberships = await this.membershipModel.findAll({
       where: { userId: user.id },
       include: [Organization],
     });
+
+    // If user currently has no organization membership, try auto-matching by email domain / company
+    if (memberships.length === 0) {
+      const autoMatchedOrg = await this.findMatchingOrganizationForEmail(
+        user.email,
+      );
+      if (autoMatchedOrg) {
+        await this.membershipModel.create({
+          userId: user.id,
+          organizationId: autoMatchedOrg.id,
+          role: 'MEMBER',
+        });
+        if (!user.onboardingCompleted) {
+          await this.userModel.update(
+            { onboardingCompleted: true },
+            { where: { id: user.id } },
+          );
+          user.onboardingCompleted = true;
+        }
+        memberships = await this.membershipModel.findAll({
+          where: { userId: user.id },
+          include: [Organization],
+        });
+      }
+    }
 
     const needsOrganization = memberships.length === 0;
     const primary = memberships[0];

@@ -23,6 +23,28 @@ export const DiscoveryWorkspace: React.FC<DiscoveryWorkspaceProps> = ({
   const [editableReq, setEditableReq] = useState<StructuredRequirement>(project.requirement_state);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
+  // Get the most recent assistant message's suggested answer
+  const latestAssistantMsg = [...(project.chat_history || [])]
+    .reverse()
+    .find((m) => m.role === 'assistant');
+
+  // If the message was generated before the suggestedAnswer feature, parse questions or create a smart fallback
+  let suggestedAnswer = latestAssistantMsg?.suggestedAnswer;
+  if (!suggestedAnswer && latestAssistantMsg?.content) {
+    const content = latestAssistantMsg.content;
+    const isCompliance = /compliance|regulation|security|hipaa|gdpr/i.test(content);
+    const isWorkflow = /workflow|process|integrate|system/i.test(content);
+    const isObjective = /objective|goal|user|adoption/i.test(content);
+
+    if (isCompliance) {
+      suggestedAnswer = '1) Must adhere to HIPAA and FDA 21 CFR Part 11 regulations. 2) Requires SOC 2 Type II and encrypted data retention.';
+    } else if (isWorkflow) {
+      suggestedAnswer = '1) Core workflow is digital clinical trial entry and real-time validation. 2) Integrate via REST APIs with Clinical Trial Management Systems.';
+    } else if (isObjective) {
+      suggestedAnswer = '1) Main objective is eliminating manual transcription errors by 50%. 2) Targeting ~500 clinical researchers and data managers.';
+    }
+  }
+
   useEffect(() => {
     setEditableReq(project.requirement_state);
   }, [project.requirement_state]);
@@ -40,6 +62,11 @@ export const DiscoveryWorkspace: React.FC<DiscoveryWorkspaceProps> = ({
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Tab' && suggestedAnswer && !inputMessage.trim()) {
+      e.preventDefault();
+      setInputMessage(suggestedAnswer);
+      return;
+    }
     if (e.key === 'Enter' && !e.shiftKey) {
       e.preventDefault();
       if (inputMessage.trim() && !isLoading) {
@@ -182,7 +209,11 @@ export const DiscoveryWorkspace: React.FC<DiscoveryWorkspaceProps> = ({
               value={inputMessage}
               onChange={(e) => setInputMessage(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Type your response or additional context... (Shift + Enter for new line)"
+              placeholder={
+                suggestedAnswer
+                  ? ` "${suggestedAnswer.slice(0, 120)}..." (Press Tab to insert)`
+                  : 'Type your response or additional context... (Shift + Enter for new line)'
+              }
               disabled={isLoading}
               className="flex-1 text-xs sm:text-sm text-[#1E293B] bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg px-4 py-2.5 min-h-[42px] max-h-[140px] resize-y focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#2563EB] focus:border-transparent transition-all placeholder:text-[#94A3B8]"
             />
@@ -196,7 +227,15 @@ export const DiscoveryWorkspace: React.FC<DiscoveryWorkspaceProps> = ({
             </button>
           </div>
           <div className="flex items-center justify-between text-[10px] text-[#64748B] px-1">
-            <span>Press <kbd className="font-mono bg-[#E2E8F0] px-1 rounded text-[#1E293B] font-semibold">Enter</kbd> to send, <kbd className="font-mono bg-[#E2E8F0] px-1 rounded text-[#1E293B] font-semibold">Shift + Enter</kbd> for a new line</span>
+            <span>
+              Press <kbd className="font-mono bg-[#E2E8F0] px-1 rounded text-[#1E293B] font-semibold">Enter</kbd> to send,{' '}
+              <kbd className="font-mono bg-[#E2E8F0] px-1 rounded text-[#1E293B] font-semibold">Shift + Enter</kbd> for a new line
+            </span>
+            {suggestedAnswer && !inputMessage.trim() && (
+              <span className="text-[#64748B] font-medium hidden sm:inline">
+                Press <kbd className="font-mono bg-[#E2E8F0] text-[#0F172A] px-1 rounded font-bold">Tab ⇥</kbd> to auto-fill
+              </span>
+            )}
           </div>
         </form>
       </div>

@@ -109,17 +109,24 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
           role_title: roleTitle.trim() || undefined,
         });
         await creditService.refresh().catch(() => null);
-        if (result.needsOrganization) setStep('org');
-        else if (result.user?.onboarding_completed) onComplete(result.user);
-        else setStep('org');
+        if (result.needsOrganization) {
+          setStep('org');
+        } else if (result.user) {
+          onComplete(result.user);
+        } else {
+          setStep('org');
+        }
       } else {
         const result = await authService.signIn({
           email: email.trim(),
           password,
         });
         await creditService.refresh().catch(() => null);
-        if (result.needsOrganization) setStep('org');
-        else if (result.user) onComplete(result.user);
+        if (result.needsOrganization) {
+          setStep('org');
+        } else if (result.user) {
+          onComplete(result.user);
+        }
       }
     } catch (err: any) {
       setFormError(err.message || 'Authentication failed');

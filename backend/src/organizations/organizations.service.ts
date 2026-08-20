@@ -158,14 +158,15 @@ Do not invent fake enterprise brands. Prefer null/omitted over fabricated facts.
     }
 
     const draft = enriched?.draft;
+    const computedDomain =
+      dto.domain ||
+      draft?.domain ||
+      (dto.websiteUrl ? this.domainFromUrl(dto.websiteUrl) : null);
 
     const org = await this.orgModel.create({
       name: dto.name.trim(),
       websiteUrl: dto.websiteUrl || draft?.website_url || null,
-      domain:
-        dto.domain ||
-        draft?.domain ||
-        (dto.websiteUrl ? this.domainFromUrl(dto.websiteUrl) : null),
+      domain: computedDomain ? computedDomain.toLowerCase().replace(/^www\./, '') : null,
       industry: dto.industry || draft?.industry || null,
       size: dto.size || draft?.size || null,
       techStack: dto.techStack || draft?.tech_stack || [],

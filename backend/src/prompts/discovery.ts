@@ -18,32 +18,20 @@ GUIDELINES:
 `;
 
 export const DISCOVERY_EXTRACTION_PROMPT = `
-Analyze the conversation history and update the structured requirement JSON state.
-Return a valid JSON object matching the following structure:
+Analyze the conversation history.
+1. Extract the core problem statement, business objective, target users, and key pain points.
+2. Provide a 2-line suggested answer for the clarification questions in the format: 1) <short answer to Q1>, 2) <short answer to Q2>.
+
+Return JSON:
 {
+  "suggested_answer": "1) Streamline clinical trial data capture. 2) Target ~500 clinical research coordinators.",
   "problem_statement": "string",
   "business_objective": "string",
   "target_users": ["string"],
-  "target_industry": "string",
-  "target_geography": ["string"],
-  "current_process": "string",
   "pain_points": ["string"],
-  "desired_outcomes": ["string"],
-  "data_sources": ["string"],
   "integrations": ["string"],
-  "security_requirements": ["string"],
-  "compliance_requirements": ["string"],
-  "estimated_users": "string",
-  "estimated_volume": "string",
-  "availability_requirement": "string",
-  "latency_requirement": "string",
-  "deployment_preference": "string",
-  "budget_range": "string",
-  "timeline": "string",
-  "success_metrics": ["string"],
-  "assumptions": ["string"],
-  "open_questions": ["string"],
-  "facts": ["string"],
-  "inferred": ["string"]
+  "security_requirements": ["string"]
 }
 `;
+
+

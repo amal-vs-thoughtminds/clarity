@@ -136,7 +136,7 @@ export class ProjectsService {
   async list(userId: string, organizationId: string) {
     await this.assertOrgMember(userId, organizationId);
     const rows = await this.projectModel.findAll({
-      where: { organizationId },
+      where: { organizationId, createdByUserId: userId },
       order: [['updatedAt', 'DESC']],
     });
     return rows.map((p) => this.toDomain(p));
@@ -145,7 +145,7 @@ export class ProjectsService {
   async get(userId: string, organizationId: string, id: string) {
     await this.assertOrgMember(userId, organizationId);
     const p = await this.projectModel.findOne({
-      where: { id, organizationId },
+      where: { id, organizationId, createdByUserId: userId },
     });
     if (!p) throw new NotFoundException('Project not found');
     return this.toDomain(p);
@@ -199,6 +199,8 @@ export class ProjectsService {
         role: 'assistant',
         content: result.response,
         timestamp: new Date().toISOString(),
+        suggestedAnswer: result.suggestedAnswer,
+        questions: result.suggestedQuestions?.length ? result.suggestedQuestions : undefined,
       });
       requirementState = result.updatedRequirement;
       discoveryProgress = result.progress;
@@ -209,6 +211,7 @@ export class ProjectsService {
         content:
           'Welcome to Discovery! To tailor your solution blueprint, could you share more about your target users and key business goals?',
         timestamp: new Date().toISOString(),
+        suggestedAnswer: 'We are targeting internal enterprise teams to automate core workflows and reduce manual operational overhead.',
       });
     }
 
@@ -241,7 +244,7 @@ export class ProjectsService {
     }
 
     const row = await this.projectModel.findOne({
-      where: { id, organizationId },
+      where: { id, organizationId, createdByUserId: userId },
     });
     if (!row) throw new NotFoundException('Project not found');
 
@@ -278,6 +281,8 @@ export class ProjectsService {
       role: 'assistant',
       content: result.response,
       timestamp: new Date().toISOString(),
+      suggestedAnswer: result.suggestedAnswer,
+      questions: result.suggestedQuestions?.length ? result.suggestedQuestions : undefined,
     });
     domain.requirement_state = result.updatedRequirement;
     domain.discovery_progress = result.progress;
@@ -299,7 +304,7 @@ export class ProjectsService {
   ) {
     await this.assertOrgMember(userId, organizationId);
     const row = await this.projectModel.findOne({
-      where: { id, organizationId },
+      where: { id, organizationId, createdByUserId: userId },
     });
     if (!row) throw new NotFoundException('Project not found');
 
@@ -326,7 +331,7 @@ export class ProjectsService {
     };
 
     const row = await this.projectModel.findOne({
-      where: { id, organizationId },
+      where: { id, organizationId, createdByUserId: userId },
     });
     if (!row) throw new NotFoundException('Project not found');
 
@@ -386,7 +391,7 @@ export class ProjectsService {
         : TASK_COST_ESTIMATE[type as DeliverableTask] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN;
 
     const row = await this.projectModel.findOne({
-      where: { id, organizationId },
+      where: { id, organizationId, createdByUserId: userId },
     });
     if (!row) {
       res.writeHead(404, { 'Content-Type': 'application/json' });
@@ -470,7 +475,7 @@ export class ProjectsService {
   async duplicate(userId: string, organizationId: string, id: string) {
     await this.assertOrgMember(userId, organizationId);
     const original = await this.projectModel.findOne({
-      where: { id, organizationId },
+      where: { id, organizationId, createdByUserId: userId },
     });
     if (!original) throw new NotFoundException('Project not found');
 
@@ -494,7 +499,7 @@ export class ProjectsService {
   async remove(userId: string, organizationId: string, id: string) {
     await this.assertOrgMember(userId, organizationId);
     const deleted = await this.projectModel.destroy({
-      where: { id, organizationId },
+      where: { id, organizationId, createdByUserId: userId },
     });
     if (!deleted) throw new NotFoundException('Project not found');
     return { success: true, message: 'Project deleted' };

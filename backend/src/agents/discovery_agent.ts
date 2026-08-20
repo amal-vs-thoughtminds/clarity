@@ -9,7 +9,13 @@ export class DiscoveryAgent {
     history: ChatMessage[],
     initialRequirement: string,
     currentRequirement: StructuredRequirement
-  ): Promise<{ response: string; updatedRequirement: StructuredRequirement; progress: DiscoveryProgress }> {
+  ): Promise<{
+    response: string;
+    updatedRequirement: StructuredRequirement;
+    progress: DiscoveryProgress;
+    suggestedAnswer?: string;
+    suggestedQuestions?: string[];
+  }> {
     const formattedMessages = [
       { role: 'system' as const, content: DISCOVERY_SYSTEM_PROMPT },
       { role: 'user' as const, content: `Initial Requirement: ${initialRequirement}` },
@@ -22,17 +28,31 @@ export class DiscoveryAgent {
     // 1. Generate chat response
     const assistantResponse = await this.llm.chat(formattedMessages, { temperature: 0.3 });
 
-    // 2. Extract structured requirement update
+    // 2. Extract structured requirement update and suggested answer
     let updatedRequirement = { ...currentRequirement };
+    let suggestedAnswer: string | undefined = undefined;
+    let suggestedQuestions: string[] = [];
+
     try {
-      const extractionPrompt = `Conversation History:\n${history.map((m) => `${m.role}: ${m.content}`).join('\n')}\nLatest Assistant Response: ${assistantResponse}\n\nUpdate the requirement state based on new facts.`;
-      const { data: extracted } = await this.llm.generateStructured<StructuredRequirement>(
-        extractionPrompt,
-        DISCOVERY_EXTRACTION_PROMPT,
-        { temperature: 0.1 }
-      );
-      if (extracted && extracted.problem_statement) {
-        updatedRequirement = { ...currentRequirement, ...extracted };
+      const extractionPrompt = `Conversation History:\n${history.map((m) => `${m.role}: ${m.content}`).join('\n')}\nLatest Assistant Response: ${assistantResponse}\n\nUpdate the requirement state based on new facts and generate the suggested answer.`;
+      
+      const { data: extracted } = await this.llm.generateStructured<
+        StructuredRequirement & {
+          suggested_answer?: string;
+          suggested_questions?: string[];
+        }
+      >(extractionPrompt, DISCOVERY_EXTRACTION_PROMPT, { temperature: 0.1 });
+
+      if (extracted) {
+        if (extracted.problem_statement) {
+          updatedRequirement = { ...currentRequirement, ...extracted };
+        }
+        if (extracted.suggested_answer && extracted.suggested_answer.trim()) {
+          suggestedAnswer = extracted.suggested_answer.trim();
+        }
+        if (Array.isArray(extracted.suggested_questions)) {
+          suggestedQuestions = extracted.suggested_questions.filter(Boolean);
+        }
       }
     } catch (err) {
       console.warn('Fallback to current requirement state on extraction failure:', (err as Error).message);
@@ -45,6 +65,8 @@ export class DiscoveryAgent {
       response: assistantResponse,
       updatedRequirement,
       progress,
+      suggestedAnswer,
+      suggestedQuestions,
     };
   }
 

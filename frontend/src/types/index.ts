@@ -51,6 +51,7 @@ export interface ChatMessage {
   content: string;
   timestamp: string;
   questions?: string[];
+  suggestedAnswer?: string;
   suggestedActions?: string[];
 }
 
