@@ -398,48 +398,51 @@ export interface UserAccount {
   created_at: string;
 }
 
-export interface CreditTransaction {
-  id: string;
-  timestamp: string;
-  action_type: 'initial_grant' | 'discovery_turn' | 'usecase_generation' | 'cost_model' | 'sales_playbook' | 'market_study' | 'opportunity_scorecard' | 'full_blueprint' | 'refill';
-  project_id?: string;
-  project_title?: string;
-  amount_deducted: number; // in USD e.g. 0.0425
-  balance_after: number;
-  input_tokens?: number;
-  output_tokens?: number;
-  model_used?: string;
-  details: string;
-}
-
-export interface CreditAccount {
-  total_granted: number; // 1.00
-  available_balance: number; // e.g. 0.9420
-  total_spent: number;
-  transactions: CreditTransaction[];
-}
+// AI TOKEN USAGE (disabled): credit wallet / token ledger contracts
+// export interface CreditTransaction {
+//   id: string;
+//   timestamp: string;
+//   action_type: 'initial_grant' | 'discovery_turn' | 'usecase_generation' | 'cost_model' | 'sales_playbook' | 'market_study' | 'opportunity_scorecard' | 'full_blueprint' | 'refill';
+//   project_id?: string;
+//   project_title?: string;
+//   amount_deducted: number; // in USD e.g. 0.0425
+//   balance_after: number;
+//   input_tokens?: number;
+//   output_tokens?: number;
+//   model_used?: string;
+//   details: string;
+// }
+//
+// export interface CreditAccount {
+//   total_granted: number; // 1.00
+//   available_balance: number; // e.g. 0.9420
+//   total_spent: number;
+//   transactions: CreditTransaction[];
+// }
 
 /** One "task_complete" SSE event emitted as each deliverable finishes generating. */
 export interface GenerationTaskEvent {
   task: 'usecase' | 'cost' | 'sales' | 'market' | 'report';
   label: string;
   success: boolean;
-  cost: number;
-  tokens: { inputTokens: number; outputTokens: number };
-  transaction: CreditTransaction | null;
+  // AI TOKEN USAGE (disabled): the backend no longer reports per-task spend
+  // cost: number;
+  // tokens: { inputTokens: number; outputTokens: number };
+  // transaction: CreditTransaction | null;
 }
 
-/** USD cost per unit of AI work; authoritative values live on the backend (GET /api/credits/rates). */
-export interface CreditRates {
-  DISCOVERY_TURN: number;
-  USECASE_GEN: number;
-  COST_MODEL_GEN: number;
-  SALES_PLAYBOOK_GEN: number;
-  MARKET_STUDY_GEN: number;
-  SCORECARD_GEN: number;
-  FULL_BLUEPRINT_GEN: number;
-  REQUIREMENT_UPDATE: number;
-}
+// AI TOKEN USAGE (disabled): USD cost per unit of AI work
+// /** USD cost per unit of AI work; authoritative values live on the backend (GET /api/credits/rates). */
+// export interface CreditRates {
+//   DISCOVERY_TURN: number;
+//   USECASE_GEN: number;
+//   COST_MODEL_GEN: number;
+//   SALES_PLAYBOOK_GEN: number;
+//   MARKET_STUDY_GEN: number;
+//   SCORECARD_GEN: number;
+//   FULL_BLUEPRINT_GEN: number;
+//   REQUIREMENT_UPDATE: number;
+// }
 
 export interface OnboardingChatTurn {
   id: string;
@@ -449,14 +452,15 @@ export interface OnboardingChatTurn {
   suggested_chips?: string[];
 }
 
-export interface ProjectCreditUsage {
-  total_spent: number;
-  discovery_spent: number;
-  generation_spent: number;
-  operations_count: number;
-  last_operation_cost?: number;
-  last_operation_time?: string;
-}
+// AI TOKEN USAGE (disabled): per-project credit/token spend summary
+// export interface ProjectCreditUsage {
+//   total_spent: number;
+//   discovery_spent: number;
+//   generation_spent: number;
+//   operations_count: number;
+//   last_operation_cost?: number;
+//   last_operation_time?: string;
+// }
 
 export interface Project {
   id: string;
@@ -471,6 +475,7 @@ export interface Project {
   discovery_progress: DiscoveryProgress;
   chat_history: ChatMessage[];
   artifacts: ProjectArtifacts;
-  credit_usage?: ProjectCreditUsage;
+  // AI TOKEN USAGE (disabled)
+  // credit_usage?: ProjectCreditUsage;
 }
 

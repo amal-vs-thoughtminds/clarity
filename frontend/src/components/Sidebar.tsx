@@ -11,7 +11,7 @@ import {
   Settings,
   Plus,
   X,
-  CreditCard,
+  // CreditCard, // AI TOKEN USAGE (disabled)
   Building2,
   LogOut,
   FolderKanban,
@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 import { Project, UserAccount } from '../types/index.js';
 import logoImg from '../assets/images/usecase_planner_logo_1786963173704.jpg';
-import { creditService } from '../services/creditService.js';
+// AI TOKEN USAGE (disabled)
+// import { creditService } from '../services/creditService.js';
 
 interface SidebarProps {
   currentProject: Project | null;
@@ -30,7 +31,8 @@ interface SidebarProps {
   onSelectProject: (id: string) => void;
   onNewProject: () => void;
   onOpenSettings: () => void;
-  onOpenCreditModal: () => void;
+  // AI TOKEN USAGE (disabled)
+  // onOpenCreditModal: () => void;
   currentUser: UserAccount | null;
   onLogout: () => void;
   config: { llm_provider: string; has_gemini_key: boolean; model: string } | null;
@@ -46,7 +48,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelectProject,
   onNewProject,
   onOpenSettings,
-  onOpenCreditModal,
+  // AI TOKEN USAGE (disabled)
+  // onOpenCreditModal,
   currentUser,
   onLogout,
   config,
@@ -54,13 +57,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   setMobileOpen,
 }) => {
   const [projectDropdownOpen, setProjectDropdownOpen] = useState(false);
-  const [creditAccount, setCreditAccount] = useState(creditService.getAccount());
-
-  React.useEffect(() => {
-    return creditService.subscribe((updated) => {
-      setCreditAccount(updated);
-    });
-  }, []);
+  // AI TOKEN USAGE (disabled): live credit balance shown in the sidebar
+  // const [creditAccount, setCreditAccount] = useState(creditService.getAccount());
+  //
+  // React.useEffect(() => {
+  //   return creditService.subscribe((updated) => {
+  //     setCreditAccount(updated);
+  //   });
+  // }, []);
 
   const navItems = [
     {
@@ -282,7 +286,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           ))}
 
-          {/* Quick Credit Sandbox Balance Card */}
+          {/* AI TOKEN USAGE (disabled): Quick Credit Sandbox Balance Card
           <div className="pt-2 px-1">
             <button
               onClick={onOpenCreditModal}
@@ -310,6 +314,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               </div>
             </button>
           </div>
+          */}
         </div>
 
         {/* Bottom System & User Info */}

@@ -56,8 +56,9 @@ export class Project extends Model {
   @Column({ type: DataType.JSONB, allowNull: false, defaultValue: {} })
   declare artifacts: Record<string, unknown>;
 
-  @Column({ type: DataType.JSONB, allowNull: true })
-  declare creditUsage: Record<string, unknown> | null;
+  // AI TOKEN USAGE (disabled): per-project credit/token spend summary column
+  // @Column({ type: DataType.JSONB, allowNull: true })
+  // declare creditUsage: Record<string, unknown> | null;
 
   @ForeignKey(() => Organization)
   @Column({ type: DataType.UUID, allowNull: false })

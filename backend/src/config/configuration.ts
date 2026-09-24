@@ -28,6 +28,7 @@ export default () => ({
   defaults: {
     currency: process.env.DEFAULT_CURRENCY || 'USD',
     hourlyRate: parseFloat(process.env.DEFAULT_HOURLY_RATE || '75'),
-    initialUserCredit: parseFloat(process.env.INITIAL_USER_CREDIT || '1.00'),
+    // AI TOKEN USAGE (disabled): starting AI credit grant per user
+    // initialUserCredit: parseFloat(process.env.INITIAL_USER_CREDIT || '1.00'),
   },
 });

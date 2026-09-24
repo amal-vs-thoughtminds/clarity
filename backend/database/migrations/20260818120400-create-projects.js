@@ -60,10 +60,11 @@ module.exports = {
         allowNull: false,
         defaultValue: {},
       },
-      credit_usage: {
-        type: Sequelize.JSONB,
-        allowNull: true,
-      },
+      // AI TOKEN USAGE (disabled): per-project credit/token spend summary
+      // credit_usage: {
+      //   type: Sequelize.JSONB,
+      //   allowNull: true,
+      // },
       organization_id: {
         type: Sequelize.UUID,
         allowNull: false,

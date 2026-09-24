@@ -1,6 +1,8 @@
 # Clarity AI — Use Case Studio
 
-React (Vite) frontend + NestJS backend (Sequelize / PostgreSQL). Multi-tenant orgs, per-user credits, OpenAI `gpt-4o-mini`, live web research.
+React (Vite) frontend + NestJS backend (Sequelize / PostgreSQL). Multi-tenant orgs, OpenAI `gpt-4o-mini`, live web research.
+
+> **Note:** the AI token-usage / credit accounting feature is currently disabled. Its code is commented out in place (search for `AI TOKEN USAGE (disabled)`) rather than deleted, so it can be restored.
 
 The frontend talks **directly** to the Nest API (`VITE_API_URL`). There is no Express `server.ts` / `src/server` layer.
 
@@ -67,7 +69,9 @@ App: http://localhost:3002 → API: http://localhost:3001/api
 2. If no organization → create one (website enrich or manual details).
 3. OWNER/ADMIN can add users by email: `POST /api/organizations/:id/members`.
 4. Projects are scoped to the active organization.
+<!-- AI TOKEN USAGE (disabled)
 5. Credits are per user.
+-->
 
 ## Deployment (binarybit.in)
 
@@ -105,7 +109,8 @@ SERPER_API_KEY=
 
 DEFAULT_CURRENCY=USD
 DEFAULT_HOURLY_RATE=75
-INITIAL_USER_CREDIT=1.00
+# AI TOKEN USAGE (disabled)
+# INITIAL_USER_CREDIT=1.00
 ```
 
 `API_PORT=8091` and `DB_PORT=5544` are chosen to avoid this server's existing services on 3001/5433 — adjust if those also collide. All container ports are bound to `127.0.0.1` only (see `docker-compose.yml`); Caddy is the only thing exposed publicly.

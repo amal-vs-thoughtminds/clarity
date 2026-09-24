@@ -8,12 +8,14 @@ import {
   Organization,
   Membership,
   Project,
-  CreditAccount,
-  CreditTransaction,
+  // AI TOKEN USAGE (disabled): credit/token accounting models
+  // CreditAccount,
+  // CreditTransaction,
 } from './models';
 import { AuthModule } from './auth/auth.module';
 import { OrganizationsModule } from './organizations/organizations.module';
-import { CreditsModule } from './credits/credits.module';
+// AI TOKEN USAGE (disabled)
+// import { CreditsModule } from './credits/credits.module';
 import { ProjectsModule } from './projects/projects.module';
 import { OnboardingModule } from './onboarding/onboarding.module';
 import { LlmModule } from './llm/llm.module';
@@ -43,8 +45,9 @@ import { HealthController } from './health.controller';
           Organization,
           Membership,
           Project,
-          CreditAccount,
-          CreditTransaction,
+          // AI TOKEN USAGE (disabled)
+          // CreditAccount,
+          // CreditTransaction,
         ],
         autoLoadModels: true,
         synchronize: config.get<boolean>('database.sync') === true,
@@ -56,7 +59,8 @@ import { HealthController } from './health.controller';
     AgentsModule,
     AuthModule,
     OrganizationsModule,
-    CreditsModule,
+    // AI TOKEN USAGE (disabled)
+    // CreditsModule,
     ProjectsModule,
     OnboardingModule,
   ],

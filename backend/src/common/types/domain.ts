@@ -399,26 +399,27 @@ export interface UserAccount {
   created_at: string;
 }
 
-export interface CreditTransaction {
-  id: string;
-  timestamp: string;
-  action_type: 'initial_grant' | 'discovery_turn' | 'usecase_generation' | 'cost_model' | 'sales_playbook' | 'market_study' | 'opportunity_scorecard' | 'full_blueprint' | 'refill';
-  project_id?: string;
-  project_title?: string;
-  amount_deducted: number; // in USD e.g. 0.0425
-  balance_after: number;
-  input_tokens?: number;
-  output_tokens?: number;
-  model_used?: string;
-  details: string;
-}
-
-export interface CreditAccount {
-  total_granted: number; // 1.00
-  available_balance: number; // e.g. 0.9420
-  total_spent: number;
-  transactions: CreditTransaction[];
-}
+// AI TOKEN USAGE (disabled): credit wallet / token ledger contracts
+// export interface CreditTransaction {
+//   id: string;
+//   timestamp: string;
+//   action_type: 'initial_grant' | 'discovery_turn' | 'usecase_generation' | 'cost_model' | 'sales_playbook' | 'market_study' | 'opportunity_scorecard' | 'full_blueprint' | 'refill';
+//   project_id?: string;
+//   project_title?: string;
+//   amount_deducted: number; // in USD e.g. 0.0425
+//   balance_after: number;
+//   input_tokens?: number;
+//   output_tokens?: number;
+//   model_used?: string;
+//   details: string;
+// }
+//
+// export interface CreditAccount {
+//   total_granted: number; // 1.00
+//   available_balance: number; // e.g. 0.9420
+//   total_spent: number;
+//   transactions: CreditTransaction[];
+// }
 
 export interface OnboardingChatTurn {
   id: string;
@@ -428,14 +429,15 @@ export interface OnboardingChatTurn {
   suggested_chips?: string[];
 }
 
-export interface ProjectCreditUsage {
-  total_spent: number;
-  discovery_spent: number;
-  generation_spent: number;
-  operations_count: number;
-  last_operation_cost?: number;
-  last_operation_time?: string;
-}
+// AI TOKEN USAGE (disabled): per-project credit/token spend summary
+// export interface ProjectCreditUsage {
+//   total_spent: number;
+//   discovery_spent: number;
+//   generation_spent: number;
+//   operations_count: number;
+//   last_operation_cost?: number;
+//   last_operation_time?: string;
+// }
 
 export interface Project {
   id: string;
@@ -450,6 +452,7 @@ export interface Project {
   discovery_progress: DiscoveryProgress;
   chat_history: ChatMessage[];
   artifacts: ProjectArtifacts;
-  credit_usage?: ProjectCreditUsage;
+  // AI TOKEN USAGE (disabled)
+  // credit_usage?: ProjectCreditUsage;
 }
 

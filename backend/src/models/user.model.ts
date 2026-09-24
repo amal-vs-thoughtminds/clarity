@@ -4,13 +4,14 @@ import {
   Model,
   DataType,
   HasMany,
-  HasOne,
+  // HasOne, // AI TOKEN USAGE (disabled)
   PrimaryKey,
   Default,
 } from 'sequelize-typescript';
 import { Membership } from './membership.model';
 import { Project } from './project.model';
-import { CreditAccount } from './credit-account.model';
+// AI TOKEN USAGE (disabled)
+// import { CreditAccount } from './credit-account.model';
 import { Organization } from './organization.model';
 
 @Table({ tableName: 'users', timestamps: true, underscored: true })
@@ -44,6 +45,7 @@ export class User extends Model {
   @HasMany(() => Project, 'createdByUserId')
   declare projects: Project[];
 
-  @HasOne(() => CreditAccount)
-  declare creditAccount: CreditAccount;
+  // AI TOKEN USAGE (disabled): per-user credit wallet association
+  // @HasOne(() => CreditAccount)
+  // declare creditAccount: CreditAccount;
 }

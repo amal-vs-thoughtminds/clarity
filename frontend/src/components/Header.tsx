@@ -5,20 +5,22 @@ import {
   Plus,
   Building2,
   LogOut,
-  Zap,
+  // Zap, // AI TOKEN USAGE (disabled): only used by the credit ledger menu entry
   Menu,
   FileCode2,
   FolderOpen,
 } from 'lucide-react';
 import { Project, UserAccount } from '../types/index.js';
-import { CreditBadge } from './CreditBadge.js';
+// AI TOKEN USAGE (disabled)
+// import { CreditBadge } from './CreditBadge.js';
 
 interface HeaderProps {
   currentProject: Project | null;
   activeTab: string;
   onNewProject: () => void;
   onOpenSettings: () => void;
-  onOpenCreditModal: () => void;
+  // AI TOKEN USAGE (disabled)
+  // onOpenCreditModal: () => void;
   currentUser: UserAccount | null;
   onLogout: () => void;
   onToggleMobileMenu: () => void;
@@ -30,7 +32,8 @@ export const Header: React.FC<HeaderProps> = ({
   activeTab,
   onNewProject,
   onOpenSettings,
-  onOpenCreditModal,
+  // AI TOKEN USAGE (disabled)
+  // onOpenCreditModal,
   currentUser,
   onLogout,
   onToggleMobileMenu,
@@ -92,8 +95,9 @@ export const Header: React.FC<HeaderProps> = ({
 
         {/* Right Action Stream */}
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* AI Credit Wallet Badge */}
+          {/* AI TOKEN USAGE (disabled): AI Credit Wallet Badge
           <CreditBadge onClick={onOpenCreditModal} />
+          */}
 
           {/* New Project CTA */}
           <button
@@ -160,6 +164,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                   {/* Actions */}
                   <div className="py-1">
+                    {/* AI TOKEN USAGE (disabled): AI Credit & Token Ledger entry
                     <button
                       onClick={() => {
                         onOpenCreditModal();
@@ -168,8 +173,9 @@ export const Header: React.FC<HeaderProps> = ({
                       className="w-full text-left px-3.5 py-2 hover:bg-slate-50 flex items-center gap-2 text-slate-800"
                     >
                       <Zap className="w-3.5 h-3.5 text-blue-600" />
-                      <span>AI Credit & Token Ledger</span>
+                      <span>AI Credit &amp; Token Ledger</span>
                     </button>
+                    */}
 
                     <button
                       onClick={() => {

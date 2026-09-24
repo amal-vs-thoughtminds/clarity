@@ -11,7 +11,8 @@ import { Membership } from '../models/membership.model';
 import { Organization } from '../models/organization.model';
 import { AgentsService } from '../agents/agents.service';
 import { LlmService } from '../llm/llm.service';
-import { CreditsService, CREDIT_RATES, computeUsageCost } from '../credits/credits.service';
+// AI TOKEN USAGE (disabled)
+// import { CreditsService, CREDIT_RATES, computeUsageCost } from '../credits/credits.service';
 import { DeliverableTask } from '../agents/orchestrator';
 import { LLMUsage } from '../llm/base';
 import {
@@ -20,15 +21,15 @@ import {
   StructuredRequirement,
 } from '../common/types/domain';
 
-// Pre-flight estimate only, used to gate whether a generation run is even worth starting —
-// the real per-task charge is computed from actual token usage once each agent finishes.
-const TASK_COST_ESTIMATE: Record<DeliverableTask, number> = {
-  usecase: CREDIT_RATES.USECASE_GEN,
-  cost: CREDIT_RATES.COST_MODEL_GEN,
-  sales: CREDIT_RATES.SALES_PLAYBOOK_GEN,
-  market: CREDIT_RATES.MARKET_STUDY_GEN,
-  report: CREDIT_RATES.SCORECARD_GEN,
-};
+// AI TOKEN USAGE (disabled): pre-flight credit estimate per deliverable task.
+// Was used to gate whether a generation run was worth starting before real usage was known.
+// const TASK_COST_ESTIMATE: Record<DeliverableTask, number> = {
+//   usecase: CREDIT_RATES.USECASE_GEN,
+//   cost: CREDIT_RATES.COST_MODEL_GEN,
+//   sales: CREDIT_RATES.SALES_PLAYBOOK_GEN,
+//   market: CREDIT_RATES.MARKET_STUDY_GEN,
+//   report: CREDIT_RATES.SCORECARD_GEN,
+// };
 
 const TASK_LABEL: Record<DeliverableTask, string> = {
   usecase: 'Use Case Blueprint',
@@ -38,13 +39,14 @@ const TASK_LABEL: Record<DeliverableTask, string> = {
   report: 'Opportunity Scorecard',
 };
 
-const TASK_ACTION_TYPE: Record<DeliverableTask, string> = {
-  usecase: 'usecase_generation',
-  cost: 'cost_model',
-  sales: 'sales_playbook',
-  market: 'market_study',
-  report: 'opportunity_scorecard',
-};
+// AI TOKEN USAGE (disabled): credit-ledger action type per deliverable task
+// const TASK_ACTION_TYPE: Record<DeliverableTask, string> = {
+//   usecase: 'usecase_generation',
+//   cost: 'cost_model',
+//   sales: 'sales_playbook',
+//   market: 'market_study',
+//   report: 'opportunity_scorecard',
+// };
 
 function emptyRequirement(requirement: string): StructuredRequirement {
   return {
@@ -85,7 +87,8 @@ export class ProjectsService {
     private readonly orgModel: typeof Organization,
     private readonly agents: AgentsService,
     private readonly llm: LlmService,
-    private readonly credits: CreditsService,
+    // AI TOKEN USAGE (disabled)
+    // private readonly credits: CreditsService,
   ) {}
 
   /** The org's declared cloud/tech preferences, threaded into cost generation so
@@ -129,7 +132,8 @@ export class ProjectsService {
         ? ([...p.chatHistory] as unknown as ChatMessage[])
         : ([] as ChatMessage[]),
       artifacts: p.artifacts ? ({ ...(p.artifacts as any) }) : ({} as any),
-      credit_usage: p.creditUsage as any,
+      // AI TOKEN USAGE (disabled): per-project credit/token spend summary
+      // credit_usage: p.creditUsage as any,
     };
   }
 
@@ -248,9 +252,10 @@ export class ProjectsService {
     });
     if (!row) throw new NotFoundException('Project not found');
 
-    if (!(await this.credits.hasEnough(userId, CREDIT_RATES.DISCOVERY_TURN))) {
-      throw new BadRequestException('Insufficient AI credit balance');
-    }
+    // AI TOKEN USAGE (disabled): discovery turns are no longer gated on credit balance
+    // if (!(await this.credits.hasEnough(userId, CREDIT_RATES.DISCOVERY_TURN))) {
+    //   throw new BadRequestException('Insufficient AI credit balance');
+    // }
 
     const domain = this.toDomain(row);
     domain.chat_history.push({
@@ -267,14 +272,15 @@ export class ProjectsService {
       domain.requirement_state,
     );
 
-    await this.credits.deduct({
-      userId,
-      amount: CREDIT_RATES.DISCOVERY_TURN,
-      actionType: 'discovery_turn',
-      projectId: id,
-      details: 'Discovery conversation turn',
-      modelUsed: this.llm.getModel(),
-    });
+    // AI TOKEN USAGE (disabled): no credit deduction for a discovery turn
+    // await this.credits.deduct({
+    //   userId,
+    //   amount: CREDIT_RATES.DISCOVERY_TURN,
+    //   actionType: 'discovery_turn',
+    //   projectId: id,
+    //   details: 'Discovery conversation turn',
+    //   modelUsed: this.llm.getModel(),
+    // });
 
     domain.chat_history.push({
       id: `msg_${Date.now()}_a`,
@@ -321,24 +327,26 @@ export class ProjectsService {
   ) {
     await this.assertOrgMember(userId, organizationId);
 
-    const costMap: Record<string, number> = {
-      usecase: CREDIT_RATES.USECASE_GEN,
-      cost: CREDIT_RATES.COST_MODEL_GEN,
-      sales: CREDIT_RATES.SALES_PLAYBOOK_GEN,
-      market: CREDIT_RATES.MARKET_STUDY_GEN,
-      report: CREDIT_RATES.SCORECARD_GEN,
-      all: CREDIT_RATES.FULL_BLUEPRINT_GEN,
-    };
+    // AI TOKEN USAGE (disabled): flat credit price per deliverable type
+    // const costMap: Record<string, number> = {
+    //   usecase: CREDIT_RATES.USECASE_GEN,
+    //   cost: CREDIT_RATES.COST_MODEL_GEN,
+    //   sales: CREDIT_RATES.SALES_PLAYBOOK_GEN,
+    //   market: CREDIT_RATES.MARKET_STUDY_GEN,
+    //   report: CREDIT_RATES.SCORECARD_GEN,
+    //   all: CREDIT_RATES.FULL_BLUEPRINT_GEN,
+    // };
 
     const row = await this.projectModel.findOne({
       where: { id, organizationId, createdByUserId: userId },
     });
     if (!row) throw new NotFoundException('Project not found');
 
-    const generationCost = costMap[type] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN;
-    if (!(await this.credits.hasEnough(userId, generationCost))) {
-      throw new BadRequestException('Insufficient AI credit balance');
-    }
+    // AI TOKEN USAGE (disabled): generation is no longer gated on credit balance
+    // const generationCost = costMap[type] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN;
+    // if (!(await this.credits.hasEnough(userId, generationCost))) {
+    //   throw new BadRequestException('Insufficient AI credit balance');
+    // }
 
     const orgContext = await this.getOrgCloudContext(organizationId);
     const orchestrator = this.agents.getOrchestrator();
@@ -349,15 +357,16 @@ export class ProjectsService {
       orgContext,
     );
 
-    await this.credits.deduct({
-      userId,
-      amount: generationCost,
-      actionType:
-        type === 'all' ? 'full_blueprint' : (`${type}_generation` as string),
-      projectId: id,
-      details: `Generate deliverable: ${type}`,
-      modelUsed: this.llm.getModel(),
-    });
+    // AI TOKEN USAGE (disabled): no credit deduction for deliverable generation
+    // await this.credits.deduct({
+    //   userId,
+    //   amount: generationCost,
+    //   actionType:
+    //     type === 'all' ? 'full_blueprint' : (`${type}_generation` as string),
+    //   projectId: id,
+    //   details: `Generate deliverable: ${type}`,
+    //   modelUsed: this.llm.getModel(),
+    // });
 
     await row.update({
       artifacts: updated.artifacts as any,
@@ -370,10 +379,11 @@ export class ProjectsService {
   /**
    * Same generation as generate(), but streamed over SSE: the independent agents
    * (usecase/cost/sales/market) run concurrently, and a "task_complete" event fires
-   * the instant each one finishes — with its own token usage and real dollar cost —
-   * instead of making the caller wait ~90s for one lump response. Credits are deducted
-   * per task, priced from that task's actual token usage against the model's real
-   * per-token rate, rather than a flat per-artifact-type guess.
+   * the instant each one finishes, instead of making the caller wait ~90s for one
+   * lump response.
+   *
+   * AI TOKEN USAGE (disabled): this stream used to deduct credits per task, priced
+   * from that task's actual token usage against the model's real per-token rate.
    */
   async generateStream(
     userId: string,
@@ -384,11 +394,11 @@ export class ProjectsService {
   ) {
     await this.assertOrgMember(userId, organizationId);
 
-    // Estimate only, to gate whether this run is worth starting before we know real usage.
-    const estimatedCost =
-      type === 'all'
-        ? CREDIT_RATES.FULL_BLUEPRINT_GEN
-        : TASK_COST_ESTIMATE[type as DeliverableTask] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN;
+    // AI TOKEN USAGE (disabled): pre-flight credit estimate for this run
+    // const estimatedCost =
+    //   type === 'all'
+    //     ? CREDIT_RATES.FULL_BLUEPRINT_GEN
+    //     : TASK_COST_ESTIMATE[type as DeliverableTask] ?? CREDIT_RATES.FULL_BLUEPRINT_GEN;
 
     const row = await this.projectModel.findOne({
       where: { id, organizationId, createdByUserId: userId },
@@ -399,11 +409,12 @@ export class ProjectsService {
       return;
     }
 
-    if (!(await this.credits.hasEnough(userId, estimatedCost))) {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ message: 'Insufficient AI credit balance' }));
-      return;
-    }
+    // AI TOKEN USAGE (disabled): streamed generation is no longer gated on credit balance
+    // if (!(await this.credits.hasEnough(userId, estimatedCost))) {
+    //   res.writeHead(400, { 'Content-Type': 'application/json' });
+    //   res.end(JSON.stringify({ message: 'Insufficient AI credit balance' }));
+    //   return;
+    // }
 
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
@@ -422,38 +433,40 @@ export class ProjectsService {
       const updated = await orchestrator.generateDeliverable(
         this.toDomain(row),
         type,
-        async (task, success, usage: LLMUsage) => {
-          const amount = success ? computeUsageCost(model, usage) : 0;
-          let transaction = null;
-          let taskSucceeded = success;
-
-          if (success && amount > 0) {
-            try {
-              transaction = await this.credits.deduct({
-                userId,
-                amount,
-                actionType: TASK_ACTION_TYPE[task],
-                projectId: id,
-                details: `Generate deliverable: ${TASK_LABEL[task]} (${usage.inputTokens + usage.outputTokens} tokens)`,
-                modelUsed: model,
-                inputTokens: usage.inputTokens,
-                outputTokens: usage.outputTokens,
-              });
-            } catch (err) {
-              // Don't let a mid-stream billing failure discard already-completed sibling
-              // tasks — report this one task as failed and keep the run going.
-              taskSucceeded = false;
-              console.error(`Credit deduction failed for task ${task}:`, err);
-            }
-          }
+        async (task, success, _usage: LLMUsage) => {
+          // AI TOKEN USAGE (disabled): the per-task credit deduction that used to run here.
+          // const amount = success ? computeUsageCost(model, _usage) : 0;
+          // let transaction = null;
+          // let taskSucceeded = success;
+          //
+          // if (success && amount > 0) {
+          //   try {
+          //     transaction = await this.credits.deduct({
+          //       userId,
+          //       amount,
+          //       actionType: TASK_ACTION_TYPE[task],
+          //       projectId: id,
+          //       details: `Generate deliverable: ${TASK_LABEL[task]} (${_usage.inputTokens + _usage.outputTokens} tokens)`,
+          //       modelUsed: model,
+          //       inputTokens: _usage.inputTokens,
+          //       outputTokens: _usage.outputTokens,
+          //     });
+          //   } catch (err) {
+          //     // Don't let a mid-stream billing failure discard already-completed sibling
+          //     // tasks — report this one task as failed and keep the run going.
+          //     taskSucceeded = false;
+          //     console.error(`Credit deduction failed for task ${task}:`, err);
+          //   }
+          // }
 
           send('task_complete', {
             task,
             label: TASK_LABEL[task],
-            success: taskSucceeded,
-            tokens: usage,
-            cost: transaction ? amount : 0,
-            transaction,
+            success,
+            // AI TOKEN USAGE (disabled): token counts and dollar cost are no longer reported
+            // tokens: _usage,
+            // cost: transaction ? amount : 0,
+            // transaction,
           });
         },
         orgContext,

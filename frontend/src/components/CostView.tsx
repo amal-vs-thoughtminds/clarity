@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { formatUSD, formatUSDPrecise, formatNumber } from '../utils/format.js';
 import {
   DollarSign,
   Server,
@@ -523,13 +524,13 @@ function calculateScenarioStaffingMetrics(
 
                 <div className="flex items-baseline gap-2 mt-1">
                   <span className="text-2xl sm:text-3xl font-extrabold text-[#172235] font-mono">
-                    ${calc.calculatedDevTotal.toLocaleString()}
+                    {formatUSD(calc.calculatedDevTotal)}
                   </span>
                   <span className="text-xs text-[#667085]">calc. build</span>
                 </div>
 
                 <div className="text-[11px] text-[#667085] flex items-center justify-between mt-1 pt-1 border-t border-[#E4E7EC]/50 font-mono">
-                  <span>${calc.overallBlendedDayRate}/day blended</span>
+                  <span>{formatUSD(calc.overallBlendedDayRate)}/day blended</span>
                   <span>{calc.totalHeadcount} FTEs ({calc.totalWorkingPersonDays} d)</span>
                 </div>
 
@@ -666,7 +667,7 @@ function calculateScenarioStaffingMetrics(
               <span className="text-xs text-[#667085]">/ day</span>
             </div>
             <div className="text-[11px] text-[#667085]">
-              ~${staffingCalculation.overallBlendedHourlyRate}/hr blended rate
+              ~{formatUSD(staffingCalculation.overallBlendedHourlyRate)}/hr blended rate
             </div>
           </div>
 
@@ -675,11 +676,11 @@ function calculateScenarioStaffingMetrics(
             <span className="text-[10px] font-bold text-[#2563EB] uppercase tracking-wider block">Calculated Build Cost</span>
             <div className="flex items-baseline gap-1.5">
               <span className="text-xl font-bold text-[#2563EB] font-mono">
-                ${staffingCalculation.calculatedDevTotal.toLocaleString()}
+                {formatUSD(staffingCalculation.calculatedDevTotal)}
               </span>
             </div>
             <div className="text-[11px] text-[#263445] flex items-center justify-between">
-              <span>Onsite: ${staffingCalculation.totalOnsiteCost.toLocaleString()}</span>
+              <span>Onsite: {formatUSD(staffingCalculation.totalOnsiteCost)}</span>
             </div>
           </div>
 
@@ -690,7 +691,7 @@ function calculateScenarioStaffingMetrics(
             </span>
             <div className="flex items-baseline gap-1.5">
               <span className="text-xl font-bold text-[#16865C] font-mono">
-                ${staffingCalculation.savingsVsOnsite.toLocaleString()}
+                {formatUSD(staffingCalculation.savingsVsOnsite)}
               </span>
             </div>
             <div className="text-[11px] text-[#16865C] font-medium">
@@ -706,8 +707,8 @@ function calculateScenarioStaffingMetrics(
             <span>Calculation Logic & Rate Synchronization</span>
           </div>
           <p className="text-[#667085] leading-relaxed">
-            • <strong>Blended Rate Card (${staffingCalculation.overallBlendedDayRate}/day)</strong> represents the weighted average daily rate across all assigned Onsite & Offshore developers (Total Build Cost ÷ {staffingCalculation.totalWorkingPersonDays} Person-Days).<br />
-            • <strong>Calculated Build Cost (${staffingCalculation.calculatedDevTotal.toLocaleString()})</strong> represents the total project labor investment ({workingDays} working days × developer headcounts × role rate cards).<br />
+            • <strong>Blended Rate Card ({formatUSD(staffingCalculation.overallBlendedDayRate)}/day)</strong> represents the weighted average daily rate across all assigned Onsite & Offshore developers (Total Build Cost ÷ {staffingCalculation.totalWorkingPersonDays} Person-Days).<br />
+            • <strong>Calculated Build Cost ({formatUSD(staffingCalculation.calculatedDevTotal)})</strong> represents the total project labor investment ({workingDays} working days × developer headcounts × role rate cards).<br />
             • Switching delivery models (<em>100% Onsite</em>, <em>50/50 Balanced</em>, <em>100% Offshore</em>, <em>Global Hybrid 20/80</em>) redistributes the exact FTE headcount per role to recalculate Onsite/Offshore person-days and blended costs in real-time.
           </p>
         </div>
@@ -791,7 +792,7 @@ function calculateScenarioStaffingMetrics(
 
                       {/* Onsite Rate */}
                       <td className="p-3 text-right font-mono text-[#172235]">
-                        ${role.onsite_day_rate}/day
+                        {formatUSD(role.onsite_day_rate)}/day
                       </td>
 
                       {/* Offshore Developers Stepper */}
@@ -821,7 +822,7 @@ function calculateScenarioStaffingMetrics(
 
                       {/* Offshore Rate */}
                       <td className="p-3 text-right font-mono text-[#16865C]">
-                        ${role.offshore_day_rate}/day
+                        {formatUSD(role.offshore_day_rate)}/day
                       </td>
 
                       {/* Total Headcount */}
@@ -836,12 +837,12 @@ function calculateScenarioStaffingMetrics(
 
                       {/* Blended Day Rate */}
                       <td className="p-3 text-right font-mono text-[#263445]">
-                        ${blendedRoleRate}
+                        {formatUSD(blendedRoleRate)}
                       </td>
 
                       {/* Total Role Cost */}
                       <td className="p-3 text-right font-mono font-bold text-[#172235]">
-                        ${totalRoleCost.toLocaleString()}
+                        {formatUSD(totalRoleCost)}
                       </td>
                     </tr>
                   );
@@ -851,14 +852,14 @@ function calculateScenarioStaffingMetrics(
                 <tr className="bg-[#F7F8FA] border-t-2 border-[#E4E7EC] font-bold text-[#172235]">
                   <td className="p-3 text-left">Total Development Staffing</td>
                   <td className="p-3 text-center font-mono">{staffingCalculation.totalOnsiteHeadcount} Onsite</td>
-                  <td className="p-3 text-right font-mono">${staffingCalculation.totalOnsiteCost.toLocaleString()}</td>
+                  <td className="p-3 text-right font-mono">{formatUSD(staffingCalculation.totalOnsiteCost)}</td>
                   <td className="p-3 text-center font-mono text-[#16865C]">{staffingCalculation.totalOffshoreHeadcount} Offshore</td>
-                  <td className="p-3 text-right font-mono text-[#16865C]">${staffingCalculation.totalOffshoreCost.toLocaleString()}</td>
+                  <td className="p-3 text-right font-mono text-[#16865C]">{formatUSD(staffingCalculation.totalOffshoreCost)}</td>
                   <td className="p-3 text-center font-mono">{staffingCalculation.totalHeadcount} FTEs</td>
                   <td className="p-3 text-right font-mono">{staffingCalculation.totalWorkingPersonDays} d</td>
                   <td className="p-3 text-right font-mono">${staffingCalculation.overallBlendedDayRate}/d</td>
                   <td className="p-3 text-right font-mono text-base text-[#2563EB]">
-                    ${staffingCalculation.calculatedDevTotal.toLocaleString()}
+                    {formatUSD(staffingCalculation.calculatedDevTotal)}
                   </td>
                 </tr>
               </tfoot>
@@ -876,11 +877,11 @@ function calculateScenarioStaffingMetrics(
             <div className="flex items-center gap-4 text-[11px]">
               <span className="flex items-center gap-1">
                 <span className="w-2.5 h-2.5 rounded-xs bg-[#172235]" />
-                <span>Onsite: {staffingCalculation.onsiteSharePct}% (${staffingCalculation.totalOnsiteCost.toLocaleString()})</span>
+                <span>Onsite: {staffingCalculation.onsiteSharePct}% ({formatUSD(staffingCalculation.totalOnsiteCost)})</span>
               </span>
               <span className="flex items-center gap-1">
                 <span className="w-2.5 h-2.5 rounded-xs bg-[#16865C]" />
-                <span>Offshore: {staffingCalculation.offshoreSharePct}% (${staffingCalculation.totalOffshoreCost.toLocaleString()})</span>
+                <span>Offshore: {staffingCalculation.offshoreSharePct}% ({formatUSD(staffingCalculation.totalOffshoreCost)})</span>
               </span>
             </div>
           </div>
@@ -928,7 +929,7 @@ function calculateScenarioStaffingMetrics(
                 )}
                 <div className="flex items-center justify-between text-[11px] text-[#667085] pt-1 border-t border-[#E4E7EC]/60">
                   <div>Rate: <span className="font-mono">${ws.blended_rate}</span>/day</div>
-                  <div className="font-bold text-[#16865C] font-mono">${(ws.cost || (ws.person_days * ws.blended_rate)).toLocaleString()}</div>
+                  <div className="font-bold text-[#16865C] font-mono">{formatUSD((ws.cost || (ws.person_days * ws.blended_rate)))}</div>
                 </div>
               </div>
             ))}
@@ -937,7 +938,7 @@ function calculateScenarioStaffingMetrics(
           <div className="pt-2 border-t border-[#E4E7EC] flex items-center justify-between text-xs font-bold text-[#172235]">
             <span>Total Effort & Engineering Investment</span>
             <span className="text-sm text-[#2563EB] font-mono">
-              ${staffingCalculation.calculatedDevTotal.toLocaleString()}
+              {formatUSD(staffingCalculation.calculatedDevTotal)}
             </span>
           </div>
         </section>
@@ -955,7 +956,7 @@ function calculateScenarioStaffingMetrics(
               )}
             </h2>
             <span className="text-xs font-mono font-semibold text-[#16865C]">
-              ${totalMonthlyInfra.toLocaleString()}/mo
+              {formatUSD(totalMonthlyInfra)}/mo
             </span>
           </div>
 
@@ -975,7 +976,7 @@ function calculateScenarioStaffingMetrics(
                     <td className="p-2.5 font-medium text-[#172235]">{item.category}</td>
                     <td className="p-2.5">{item.item}</td>
                     <td className="p-2.5 text-right font-bold text-[#16865C] font-mono">
-                      ${item.estimated_monthly?.toLocaleString()}
+                      {formatUSD(item.estimated_monthly)}
                     </td>
                     <td className="p-2.5 text-[#667085] text-[11px]">{item.notes}</td>
                   </tr>
@@ -986,7 +987,7 @@ function calculateScenarioStaffingMetrics(
 
           <div className="pt-3 border-t border-[#E4E7EC] flex items-center justify-between text-xs">
             <span className="text-[#667085]">Annualized Cloud Infrastructure:</span>
-            <span className="font-bold text-[#172235] font-mono">${(totalMonthlyInfra * 12).toLocaleString()}/year</span>
+            <span className="font-bold text-[#172235] font-mono">{formatUSD((totalMonthlyInfra * 12))}/year</span>
           </div>
         </section>
       </div>
@@ -1051,7 +1052,7 @@ function calculateScenarioStaffingMetrics(
                   <Sliders className="w-3.5 h-3.5 text-[#2563EB]" />
                   <span>Daily LLM Request Volume</span>
                 </label>
-                <span className="text-[#2563EB] font-mono text-sm">{callsPerDay.toLocaleString()} calls / day</span>
+                <span className="text-[#2563EB] font-mono text-sm">{formatNumber(callsPerDay)} calls / day</span>
               </div>
               <input
                 id="calls-slider"
@@ -1077,7 +1078,7 @@ function calculateScenarioStaffingMetrics(
             <div className="space-y-2 p-3.5 bg-[#F7F8FA] rounded-lg border border-[#E4E7EC]">
               <div className="flex justify-between items-center font-bold text-[#172235]">
                 <label htmlFor="input-tokens-slider">Avg. Input Context Tokens per Request</label>
-                <span className="text-[#172235] font-mono text-sm">{avgInputTokens.toLocaleString()} tokens</span>
+                <span className="text-[#172235] font-mono text-sm">{formatNumber(avgInputTokens)} tokens</span>
               </div>
               <input
                 id="input-tokens-slider"
@@ -1103,7 +1104,7 @@ function calculateScenarioStaffingMetrics(
             <div className="space-y-2 p-3.5 bg-[#F7F8FA] rounded-lg border border-[#E4E7EC]">
               <div className="flex justify-between items-center font-bold text-[#172235]">
                 <label htmlFor="output-tokens-slider">Avg. Output Generation Tokens per Response</label>
-                <span className="text-[#172235] font-mono text-sm">{avgOutputTokens.toLocaleString()} tokens</span>
+                <span className="text-[#172235] font-mono text-sm">{formatNumber(avgOutputTokens)} tokens</span>
               </div>
               <input
                 id="output-tokens-slider"
@@ -1134,11 +1135,11 @@ function calculateScenarioStaffingMetrics(
                 Estimated LLM API Expense
               </span>
               <div className="text-3xl font-extrabold text-[#60A5FA] font-mono">
-                ${monthlyCost.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                {formatUSDPrecise(monthlyCost)}
                 <span className="text-xs font-normal text-[#CBD5E1]"> / month</span>
               </div>
               <div className="text-xs text-[#CBD5E1] pt-1">
-                Annualized Run-Rate: <span className="font-bold text-white font-mono">${annualCost.toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
+                Annualized Run-Rate: <span className="font-bold text-white font-mono">{formatUSD(annualCost, { maximumFractionDigits: 0 })}</span>
               </div>
             </div>
 

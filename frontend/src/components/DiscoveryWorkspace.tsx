@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Sparkles, Send, CheckCircle2, AlertCircle, Layers, User, Bot, Lock, Info } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { Project, StructuredRequirement } from '../types/index.js';
+import { formatShortTime } from '../utils/format.js';
 
 interface DiscoveryWorkspaceProps {
   project: Project;
@@ -107,9 +108,11 @@ export const DiscoveryWorkspace: React.FC<DiscoveryWorkspaceProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-sm font-bold text-[#0F172A]">AI Discovery Assistant</h2>
+                {/* AI TOKEN USAGE (disabled): per-turn AI credit price badge
                 <span className="bg-[#EFF6FF] text-[#2563EB] text-[10px] font-mono font-semibold px-1.5 py-0.5 rounded border border-[#BFDBFE]">
                   ~$0.0125 / turn
                 </span>
+                */}
               </div>
               <p className="text-[11px] text-[#64748B]">Guided requirements gathering & architecture discovery</p>
             </div>
@@ -185,7 +188,7 @@ export const DiscoveryWorkspace: React.FC<DiscoveryWorkspaceProps> = ({
                   )}
 
                   <span className={`text-[10px] block text-right mt-1 font-mono ${isUser ? 'text-white/70' : 'text-[#64748B]'}`}>
-                    {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {formatShortTime(msg.timestamp)}
                   </span>
                 </div>
               </div>
@@ -463,7 +466,10 @@ export const DiscoveryWorkspace: React.FC<DiscoveryWorkspaceProps> = ({
             ) : (
               <>
                 {isArtifactGenerationAllowed ? <Sparkles className="w-4 h-4" /> : <Lock className="w-4 h-4" />}
+                {/* AI TOKEN USAGE (disabled): button used to advertise its AI Credit price
                 <span>Generate Solution Artifacts (~$0.0750 AI Credit)</span>
+                */}
+                <span>Generate Solution Artifacts</span>
               </>
             )}
           </button>

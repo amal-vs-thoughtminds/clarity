@@ -9,7 +9,8 @@ import * as bcrypt from 'bcrypt';
 import { User } from '../models/user.model';
 import { Membership } from '../models/membership.model';
 import { Organization } from '../models/organization.model';
-import { CreditsService } from '../credits/credits.service';
+// AI TOKEN USAGE (disabled)
+// import { CreditsService } from '../credits/credits.service';
 import { SignInDto, SignUpDto } from './dto/auth.dto';
 
 @Injectable()
@@ -21,7 +22,8 @@ export class AuthService {
     @InjectModel(Organization)
     private readonly orgModel: typeof Organization,
     private readonly jwt: JwtService,
-    private readonly credits: CreditsService,
+    // AI TOKEN USAGE (disabled)
+    // private readonly credits: CreditsService,
   ) {}
 
   async signUp(dto: SignUpDto) {
@@ -54,7 +56,8 @@ export class AuthService {
       });
     }
 
-    await this.credits.ensureAccount(user.id);
+    // AI TOKEN USAGE (disabled): no credit wallet is provisioned on sign-up
+    // await this.credits.ensureAccount(user.id);
 
     return this.buildAuthResponse(user);
   }

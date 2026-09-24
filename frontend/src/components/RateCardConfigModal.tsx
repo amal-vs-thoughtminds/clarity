@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { DollarSign, Globe, Shield, RefreshCw, X, Check, Building2, UserCheck, HelpCircle, Save } from 'lucide-react';
 import { RateCardConfig, RoleRate } from '../types/rate_card.js';
 import { DEFAULT_ROLE_RATES, saveRateCardConfig, resetRateCardConfig } from '../utils/rateCardDefaults.js';
+import { formatUSD } from '../utils/format.js';
 
 interface RateCardConfigModalProps {
   isOpen: boolean;
@@ -108,14 +109,14 @@ export const RateCardConfigModal: React.FC<RateCardConfigModalProps> = ({
               <Building2 className="w-4 h-4 text-[#172235]" />
               <span className="text-[#667085]">Avg. Onsite Rate:</span>
               <span className="font-bold text-[#172235] font-mono">
-                ${viewUnit === 'day' ? avgOnsiteDay : Math.round(avgOnsiteDay / workingHours)}/{viewUnit}
+                {formatUSD(viewUnit === 'day' ? avgOnsiteDay : Math.round(avgOnsiteDay / workingHours))}/{viewUnit}
               </span>
             </div>
             <div className="flex items-center gap-2">
               <Globe className="w-4 h-4 text-[#16865C]" />
               <span className="text-[#667085]">Avg. Offshore Rate:</span>
               <span className="font-bold text-[#16865C] font-mono">
-                ${viewUnit === 'day' ? avgOffshoreDay : Math.round(avgOffshoreDay / workingHours)}/{viewUnit}
+                {formatUSD(viewUnit === 'day' ? avgOffshoreDay : Math.round(avgOffshoreDay / workingHours))}/{viewUnit}
               </span>
             </div>
             <span className="bg-[#E6F4ED] text-[#16865C] border border-[#16865C]/30 text-[10px] font-bold px-2 py-0.5 rounded hidden md:inline">

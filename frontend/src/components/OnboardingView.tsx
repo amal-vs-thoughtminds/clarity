@@ -19,7 +19,8 @@ import {
   OnboardingChatTurn,
 } from '../types/index.js';
 import { authService } from '../services/authService.js';
-import { creditService } from '../services/creditService.js';
+// AI TOKEN USAGE (disabled)
+// import { creditService } from '../services/creditService.js';
 import { api } from '../services/api.js';
 
 interface OnboardingViewProps {
@@ -108,7 +109,8 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
           password,
           role_title: roleTitle.trim() || undefined,
         });
-        await creditService.refresh().catch(() => null);
+        // AI TOKEN USAGE (disabled)
+        // await creditService.refresh().catch(() => null);
         if (result.needsOrganization) {
           setStep('org');
         } else if (result.user) {
@@ -121,7 +123,8 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
           email: email.trim(),
           password,
         });
-        await creditService.refresh().catch(() => null);
+        // AI TOKEN USAGE (disabled)
+        // await creditService.refresh().catch(() => null);
         if (result.needsOrganization) {
           setStep('org');
         } else if (result.user) {
@@ -279,7 +282,8 @@ export const OnboardingView: React.FC<OnboardingViewProps> = ({
     setIsBusy(true);
     try {
       const finalUser = await authService.completeOnboarding(orgProfile);
-      await creditService.refresh().catch(() => null);
+      // AI TOKEN USAGE (disabled)
+      // await creditService.refresh().catch(() => null);
       onComplete(finalUser);
     } catch (err: any) {
       setFormError(err.message || 'Failed to complete onboarding');

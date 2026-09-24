@@ -3,8 +3,9 @@ import {
   StructuredRequirement,
   OnboardingChatTurn,
   OrganizationProfile,
-  CreditAccount,
-  CreditRates,
+  // AI TOKEN USAGE (disabled)
+  // CreditAccount,
+  // CreditRates,
   GenerationTaskEvent,
 } from '../types/index.js';
 import { apiFetch, getAccessToken, getApiBaseUrl } from './http.js';
@@ -65,20 +66,21 @@ export const api = {
     });
   },
 
-  async getCredits(): Promise<CreditAccount> {
-    return apiFetch('/api/credits');
-  },
-
-  async getCreditRates(): Promise<CreditRates> {
-    return apiFetch('/api/credits/rates');
-  },
-
-  async refillCredits(amount: number): Promise<CreditAccount> {
-    return apiFetch('/api/credits/refill', {
-      method: 'POST',
-      body: JSON.stringify({ amount }),
-    });
-  },
+  // AI TOKEN USAGE (disabled): credit wallet endpoints are no longer mounted on the API
+  // async getCredits(): Promise<CreditAccount> {
+  //   return apiFetch('/api/credits');
+  // },
+  //
+  // async getCreditRates(): Promise<CreditRates> {
+  //   return apiFetch('/api/credits/rates');
+  // },
+  //
+  // async refillCredits(amount: number): Promise<CreditAccount> {
+  //   return apiFetch('/api/credits/refill', {
+  //     method: 'POST',
+  //     body: JSON.stringify({ amount }),
+  //   });
+  // },
 
   async getProjects(): Promise<Project[]> {
     return apiFetch('/api/projects');

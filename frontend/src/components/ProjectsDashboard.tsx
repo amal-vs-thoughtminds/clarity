@@ -1,6 +1,8 @@
 import React from 'react';
-import { Sparkles, Plus, Copy, Trash2, ArrowRight, Clock, Zap, Building2 } from 'lucide-react';
+// AI TOKEN USAGE (disabled): Zap was only used by the per-project AI spend badge
+import { Sparkles, Plus, Copy, Trash2, ArrowRight, Clock, Building2 } from 'lucide-react';
 import { Project } from '../types/index.js';
+import { formatUSD, formatShortDate } from '../utils/format.js';
 
 interface ProjectsDashboardProps {
   projects: Project[];
@@ -29,7 +31,7 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
             </span>
           </div>
           <p className="text-xs sm:text-sm text-[#64748B]">
-            Automated discovery sessions, multi-tier cost estimations, GTM playbooks, and token accounting.
+            Automated discovery sessions, multi-tier cost estimations, and GTM playbooks.
           </p>
         </div>
 
@@ -68,7 +70,8 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
             const hasDeliverables = Boolean(project.artifacts?.use_case || project.artifacts?.cost_model);
             const score = project.artifacts?.opportunity_scorecard?.overall_score;
             const costScenario = project.artifacts?.cost_model?.scenarios?.[1] || project.artifacts?.cost_model?.scenarios?.[0];
-            const creditCost = project.credit_usage?.total_spent || (hasDeliverables ? 0.075 : 0.0125);
+            // AI TOKEN USAGE (disabled): per-project AI spend shown on the card
+            // const creditCost = project.credit_usage?.total_spent || (hasDeliverables ? 0.075 : 0.0125);
 
             return (
               <div
@@ -90,16 +93,15 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
                     </span>
 
                     <div className="flex items-center gap-2 text-[#64748B]">
+                      {/* AI TOKEN USAGE (disabled): per-project AI spend badge
                       <span className="flex items-center gap-1 font-mono text-[10px] bg-[#F1F5F9] px-1.5 py-0.5 rounded text-[#475569]">
                         <Zap className="w-2.5 h-2.5 text-[#2563EB]" />
                         ${creditCost.toFixed(4)}
                       </span>
+                      */}
                       <span className="flex items-center gap-1">
                         <Clock className="w-3 h-3" />
-                        {new Date(project.updated_at).toLocaleDateString(undefined, {
-                          month: 'short',
-                          day: 'numeric',
-                        })}
+                        {formatShortDate(project.updated_at)}
                       </span>
                     </div>
                   </div>
@@ -124,7 +126,7 @@ export const ProjectsDashboard: React.FC<ProjectsDashboardProps> = ({
                       <div>
                         <span className="text-[10px] text-[#64748B] uppercase tracking-wider block">Est. Budget</span>
                         <span className="font-semibold text-[#1E293B] truncate block">
-                          {costScenario ? `$${costScenario.estimated_total.toLocaleString()}` : '$90K-$140K'}
+                          {costScenario ? formatUSD(costScenario.estimated_total) : '$90K-$140K'}
                         </span>
                       </div>
                     </div>

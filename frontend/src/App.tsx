@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { api } from './services/api.js';
 import { authService } from './services/authService.js';
-import { creditService } from './services/creditService.js';
-import { Project, StructuredRequirement, ChatMessage, UserAccount, CreditTransaction } from './types/index.js';
+// AI TOKEN USAGE (disabled)
+// import { creditService } from './services/creditService.js';
+import { Project, StructuredRequirement, ChatMessage, UserAccount } from './types/index.js';
+// AI TOKEN USAGE (disabled): CreditTransaction was imported here for the ledger toast
 import { Sidebar } from './components/Sidebar.js';
 import { Header } from './components/Header.js';
 import { LandingView } from './components/LandingView.js';
@@ -15,8 +17,9 @@ import { MarketView } from './components/MarketView.js';
 import { ScorecardView } from './components/ScorecardView.js';
 import { SettingsModal } from './components/SettingsModal.js';
 import { OnboardingView } from './components/OnboardingView.js';
-import { CreditModal } from './components/CreditModal.js';
-import { CreditNotificationToast } from './components/CreditNotificationToast.js';
+// AI TOKEN USAGE (disabled)
+// import { CreditModal } from './components/CreditModal.js';
+// import { CreditNotificationToast } from './components/CreditNotificationToast.js';
 import { GenerationProgressPanel, GenerationTaskState } from './components/GenerationProgressPanel.js';
 
 const GENERATION_TASK_LABELS: Record<string, string> = {
@@ -45,8 +48,9 @@ export default function App() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [config, setConfig] = useState<{ llm_provider: string; has_gemini_key: boolean; model: string } | null>(null);
   const [isSettingsOpen, setIsSettingsOpen] = useState<boolean>(false);
-  const [isCreditModalOpen, setIsCreditModalOpen] = useState<boolean>(false);
-  const [latestTransaction, setLatestTransaction] = useState<CreditTransaction | null>(null);
+  // AI TOKEN USAGE (disabled): credit wallet modal + last-deduction toast state
+  // const [isCreditModalOpen, setIsCreditModalOpen] = useState<boolean>(false);
+  // const [latestTransaction, setLatestTransaction] = useState<CreditTransaction | null>(null);
   const [errorToast, setErrorToast] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState<boolean>(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
@@ -63,7 +67,8 @@ export default function App() {
         const user = await authService.bootstrap();
         setCurrentUser(user);
         if (user?.onboarding_completed && user.organization?.id) {
-          await creditService.refresh().catch(() => null);
+          // AI TOKEN USAGE (disabled)
+          // await creditService.refresh().catch(() => null);
           await loadInitialData(user.organization.id);
         }
       } finally {
@@ -141,7 +146,8 @@ export default function App() {
   const handleAuthModalComplete = async (user: UserAccount) => {
     setCurrentUser(user);
     setIsAuthModalOpen(false);
-    await creditService.refresh().catch(() => null);
+    // AI TOKEN USAGE (disabled)
+    // await creditService.refresh().catch(() => null);
     await loadInitialData(user.organization?.id);
     if (pendingRequirement) {
       const requirement = pendingRequirement;
@@ -153,12 +159,12 @@ export default function App() {
   const handleSendMessage = async (message: string) => {
     if (!currentProject) return;
 
-    // Check Credit Availability
-    if (!creditService.hasEnoughCredit(creditService.getRates().DISCOVERY_TURN)) {
-      showError('Insufficient AI Credit. Please top up your sandbox balance.');
-      setIsCreditModalOpen(true);
-      return;
-    }
+    // AI TOKEN USAGE (disabled): discovery turns are no longer gated on credit balance
+    // if (!creditService.hasEnoughCredit(creditService.getRates().DISCOVERY_TURN)) {
+    //   showError('Insufficient AI Credit. Please top up your sandbox balance.');
+    //   setIsCreditModalOpen(true);
+    //   return;
+    // }
 
     // Create optimistic user message
     const tempUserMsg: ChatMessage = {
@@ -179,14 +185,15 @@ export default function App() {
     try {
       setIsLoading(true);
       const updatedProj = await api.sendDiscoveryMessage(currentProject.id, message);
-      const tx = await creditService.deduct({
-        amount: creditService.getRates().DISCOVERY_TURN,
-        action_type: 'discovery_turn',
-        details: 'Discovery Question Turn',
-        project_id: currentProject.id,
-        project_title: currentProject.title,
-      });
-      if (tx) setLatestTransaction(tx);
+      // AI TOKEN USAGE (disabled): no credit deduction / ledger toast for a discovery turn
+      // const tx = await creditService.deduct({
+      //   amount: creditService.getRates().DISCOVERY_TURN,
+      //   action_type: 'discovery_turn',
+      //   details: 'Discovery Question Turn',
+      //   project_id: currentProject.id,
+      //   project_title: currentProject.title,
+      // });
+      // if (tx) setLatestTransaction(tx);
       updateProjectState(updatedProj);
     } catch (err: any) {
       showError('Failed to process message.');
@@ -214,26 +221,26 @@ export default function App() {
   ) => {
     if (!currentProject) return;
 
-    const rates = creditService.getRates();
-    const costAmount =
-      type === 'all'
-        ? rates.FULL_BLUEPRINT_GEN
-        : type === 'usecase'
-        ? rates.USECASE_GEN
-        : type === 'cost'
-        ? rates.COST_MODEL_GEN
-        : type === 'sales'
-        ? rates.SALES_PLAYBOOK_GEN
-        : type === 'market'
-        ? rates.MARKET_STUDY_GEN
-        : rates.SCORECARD_GEN;
-
-    // Check credit availability
-    if (!creditService.hasEnoughCredit(costAmount)) {
-      showError('Insufficient AI Credit to generate deliverables. Please top up your balance.');
-      setIsCreditModalOpen(true);
-      return;
-    }
+    // AI TOKEN USAGE (disabled): generation is no longer priced against or gated on a credit balance
+    // const rates = creditService.getRates();
+    // const costAmount =
+    //   type === 'all'
+    //     ? rates.FULL_BLUEPRINT_GEN
+    //     : type === 'usecase'
+    //     ? rates.USECASE_GEN
+    //     : type === 'cost'
+    //     ? rates.COST_MODEL_GEN
+    //     : type === 'sales'
+    //     ? rates.SALES_PLAYBOOK_GEN
+    //     : type === 'market'
+    //     ? rates.MARKET_STUDY_GEN
+    //     : rates.SCORECARD_GEN;
+    //
+    // if (!creditService.hasEnoughCredit(costAmount)) {
+    //   showError('Insufficient AI Credit to generate deliverables. Please top up your balance.');
+    //   setIsCreditModalOpen(true);
+    //   return;
+    // }
 
     const taskKeys = GENERATION_TASK_ORDER[type] || ['usecase'];
     setGenerationTasks(
@@ -241,9 +248,10 @@ export default function App() {
         task,
         label: GENERATION_TASK_LABELS[task] || task,
         status: 'pending' as const,
-        cost: 0,
-        inputTokens: 0,
-        outputTokens: 0,
+        // AI TOKEN USAGE (disabled)
+        // cost: 0,
+        // inputTokens: 0,
+        // outputTokens: 0,
       })),
     );
 
@@ -257,16 +265,18 @@ export default function App() {
                   ? {
                       ...t,
                       status: evt.success ? 'success' : 'failed',
-                      cost: evt.cost,
-                      inputTokens: evt.tokens?.inputTokens || 0,
-                      outputTokens: evt.tokens?.outputTokens || 0,
+                      // AI TOKEN USAGE (disabled)
+                      // cost: evt.cost,
+                      // inputTokens: evt.tokens?.inputTokens || 0,
+                      // outputTokens: evt.tokens?.outputTokens || 0,
                     }
                   : t,
               )
             : prev,
         );
-        if (evt.transaction) setLatestTransaction(evt.transaction);
-        creditService.refresh().catch(() => null);
+        // AI TOKEN USAGE (disabled): ledger toast + wallet refresh on each completed task
+        // if (evt.transaction) setLatestTransaction(evt.transaction);
+        // creditService.refresh().catch(() => null);
       });
       updateProjectState(updatedProj);
       if (type === 'all' || type === 'usecase') {
@@ -408,7 +418,6 @@ export default function App() {
         onSelectProject={handleSelectProject}
         onNewProject={handleNewProject}
         onOpenSettings={() => setIsSettingsOpen(true)}
-        onOpenCreditModal={() => setIsCreditModalOpen(true)}
         currentUser={currentUser}
         onLogout={handleLogout}
         config={config}
@@ -423,7 +432,6 @@ export default function App() {
           activeTab={activeTab}
           onNewProject={handleNewProject}
           onOpenSettings={() => setIsSettingsOpen(true)}
-          onOpenCreditModal={() => setIsCreditModalOpen(true)}
           currentUser={currentUser}
           onLogout={handleLogout}
           onToggleMobileMenu={() => setMobileOpen(true)}
@@ -510,11 +518,12 @@ export default function App() {
         </main>
       </div>
 
-      {/* Credit Wallet & Transaction Ledger Modal */}
+      {/* AI TOKEN USAGE (disabled): Credit Wallet & Transaction Ledger Modal
       <CreditModal
         isOpen={isCreditModalOpen}
         onClose={() => setIsCreditModalOpen(false)}
       />
+      */}
 
       {/* Settings Modal */}
       <SettingsModal
@@ -523,14 +532,15 @@ export default function App() {
         config={config}
       />
 
-      {/* Real-time Credit Deduction Notification Toast */}
+      {/* AI TOKEN USAGE (disabled): Real-time Credit Deduction Notification Toast
       <CreditNotificationToast
         transaction={latestTransaction}
         onOpenLedger={() => setIsCreditModalOpen(true)}
         onClose={() => setLatestTransaction(null)}
       />
+      */}
 
-      {/* Live Generation Progress (per-task completion + cost, streamed via SSE) */}
+      {/* Live Generation Progress (per-task completion, streamed via SSE) */}
       {generationTasks && <GenerationProgressPanel tasks={generationTasks} />}
     </div>
   );
